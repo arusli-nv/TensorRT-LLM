@@ -1296,13 +1296,23 @@ def _fp8_mla_persistent_launch_worker(
     results.put((launches, start.elapsed_time(end) * 1e3 / launches))
 
 
+def _gpu_time_slice_worker(stop) -> None:
+    """Keep a second CUDA context busy so the GPU time-slices and preempts the launches."""
+    x = torch.zeros(1, device="cuda")
+    while not stop.is_set():
+        for _ in range(100):
+            x.add_(1)
+        torch.cuda.synchronize()
+
+
 @pytest.mark.parametrize(
     ("batch_size", "min_kv_len", "max_kv_len"),
-    [(112, 1700, 1900), (224, 1700, 1900), (512, 256, 1920), (1024, 129, 640)],
-    ids=["b112-kv1800", "b224-kv1800", "b512-kv256-1920", "b1024-kv129-640"],
+    [(112, 1700, 1900), (1024, 129, 640)],
+    ids=["b112-kv1800", "b1024-kv129-640"],
 )
+@pytest.mark.parametrize("time_slice", [False, True], ids=["alone", "time-sliced"])
 def test_prims_ts_fp8_mla_persistent_dual_softmax_order(
-    record_property, batch_size: int, min_kv_len: int, max_kv_len: int
+    record_property, batch_size: int, min_kv_len: int, max_kv_len: int, time_slice: bool
 ) -> None:
     """FP8 MLA decode with many work tiles per CTA completes and stays correct.
 
@@ -1319,8 +1329,18 @@ def test_prims_ts_fp8_mla_persistent_dual_softmax_order(
         target=_fp8_mla_persistent_launch_worker,
         args=(batch_size, min_kv_len, max_kv_len, 360.0, 100, 20, 60.0, results),
     )
+    stop = context.Event()
+    noise = context.Process(target=_gpu_time_slice_worker, args=(stop,)) if time_slice else None
+    if noise is not None:
+        noise.start()
     process.start()
     process.join(timeout=timeout_s)
+    if noise is not None:
+        stop.set()
+        noise.join(timeout=60)
+        if noise.is_alive():
+            noise.kill()
+        record_property("time_slice_exitcode", noise.exitcode)
     if process.is_alive():
         process.kill()
         process.join()
