@@ -3687,9 +3687,10 @@ class TmemCorrResource(HighThroughputMlaResource):
         if cutlass.const_expr(cfg.use_fp8_dual_softmax_schedule and arrive_peer):
             # Dual-softmax pipes are ordered one loop tile apart: after one pipe
             # publishes correction state, it releases the peer pipe for the next
-            # loop tile if that peer still has work.
-            has_peer_next = stage_info.loop_offset + Int32(1) < stage_info.loop_end
-            if has_peer_next:
+            # loop tile. The arrival after the work tile's last loop tile is
+            # consumed by the peer's close_softmax_order, so every arrival has
+            # its wait within the work tile.
+            if stage_info.loop_end > Int32(1):
                 prims.barrier_cta_arrive(
                     (
                         cfg.softmax_order_bar_0_id
@@ -3742,6 +3743,44 @@ class TmemCorrResource(HighThroughputMlaResource):
             softmax_group_id=1,
             arrive_peer=True,
         )
+
+    @cute.jit
+    def _close_softmax_order_impl(
+        self,
+        stage_info: StageInfo,
+        softmax_group_id: cutlass.Constexpr[int],
+    ) -> None:
+        """Wait for the peer pipe's arrival after the work tile's last loop tile."""
+        cfg = self.cfg
+        if cutlass.const_expr(cfg.use_fp8_dual_softmax_schedule):
+            # This pipe starts at loop_start and steps by two, so the peer owns the
+            # last loop tile when loop_end - loop_start is even. Waiting here keeps
+            # the peer from arriving again, on the next work tile, before this
+            # pipe consumed this arrival: the named barrier would merge the two.
+            peer_owns_last = (stage_info.loop_end - stage_info.loop_start) % Int32(
+                2
+            ) == Int32(0)
+            if stage_info.loop_end > Int32(1) and peer_owns_last:
+                prims.barrier_cta_sync(
+                    (
+                        cfg.softmax_order_bar_1_id
+                        if cutlass.const_expr(softmax_group_id == 1)
+                        else cfg.softmax_order_bar_0_id
+                    ),
+                    thread_count=2 * cfg.num_compute_warps * cfg.threads_per_warp,
+                )
+
+    @producer_work(work_attrs=WorkAttr.AUXILIARY)
+    @cute.jit
+    def close_softmax_order(self, stage_info: StageInfo) -> None:
+        """Close the dual-softmax order handoff for the even softmax group."""
+        self._close_softmax_order_impl(stage_info, softmax_group_id=0)
+
+    @producer_work(work_attrs=WorkAttr.AUXILIARY)
+    @cute.jit
+    def close_softmax_order_odd(self, stage_info: StageInfo) -> None:
+        """Close the dual-softmax order handoff for the odd softmax group."""
+        self._close_softmax_order_impl(stage_info, softmax_group_id=1)
 
     @consumer_work(returns=(row_sum, row_max, correction_factor, no_correction))
     @cute.jit
