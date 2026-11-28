@@ -59,6 +59,7 @@ from tensorrt_llm.llmapi.llm_args import (CapacitySchedulerPolicy,
                                           WaitingQueuePolicy)
 from tensorrt_llm.llmapi.utils import \
     _reapply_current_thread_affinity_to_all_threads
+from tensorrt_llm._torch import hp6_probe
 from tensorrt_llm.logger import logger
 from tensorrt_llm.mapping import CpType
 from tensorrt_llm.metrics.perf import PerfMetricsCollector
@@ -8319,8 +8320,15 @@ class PyExecutor:
                 raise RuntimeError(
                     "KV pool rebalance could not preserve the reserved "
                     "conditional attention-DP execution row on every rank")
-        for req in paused:
-            mgr.resume_request(req)
+        failed = [req for req in paused if not mgr.resume_request(req)]
+        if hp6_probe.ENABLED:
+            hp6_probe.resume_done(self.dist.rank, self.iter_counter, paused,
+                                  failed, mgr)
+        if failed and hp6_probe.FIX:
+            self.recompute_requests([
+                req for req in failed if not req.is_finished
+                and req.py_seq_slot is not None
+            ])
         if not remote_tail_adp:
             self._resume_padding_dummies_after_rebalance(mgr, paused_dummies)
 
@@ -12587,6 +12595,14 @@ class PyExecutor:
 
             cache_indirection_buffer = self.sampler.get_cache_indirection()
 
+            if hp6_probe.ENABLED and not self.is_warmup:
+                if self._is_kv_manager_v2:
+                    hp6_probe.check_batch(
+                        self.dist.rank, self.iter_counter,
+                        scheduled_requests.generation_requests,
+                        self.kv_cache_manager)
+                hp6_forward_start = hp6_probe.forward_started()
+
             # Run model forward on the execution stream for proper synchronization
             # with KVCacheTransferManager's onboard/offload operations. With the
             # loop on the execution stream both waits are program order.
@@ -12634,6 +12650,8 @@ class PyExecutor:
 
             self._maybe_record_hang_diagnostic_phase("forward_complete",
                                                      scheduled_requests)
+            if hp6_probe.ENABLED and not self.is_warmup:
+                hp6_probe.forward_ended(self.iter_counter, hp6_forward_start)
 
             return outputs
         except Exception as e:

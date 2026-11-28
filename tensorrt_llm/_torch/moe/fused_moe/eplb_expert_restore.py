@@ -37,6 +37,7 @@ from typing import Any, NamedTuple, Optional
 import numpy as np
 import torch
 
+from tensorrt_llm._torch import hp6_probe
 from tensorrt_llm._torch.mmap_utils import madvise_range
 from tensorrt_llm._wide_ep_fault_tolerance import TURN_FAULT_TOLERANCE_OFF
 from tensorrt_llm.bindings.internal import runtime
@@ -763,12 +764,16 @@ class EplbExpertRestore:
         Returns:
             The number of bytes released.
         """
+        if hp6_probe.ENABLED:
+            hp6_probe.release_started(sum(1 for slots in layer_slots if slots))
         released = 0
         for start in range(0, len(layer_slots), _RELEASE_LAYERS_PER_CALL):
             end = start + _RELEASE_LAYERS_PER_CALL
             released += self._set_backed(
                 [slots if start <= i < end else [] for i, slots in enumerate(layer_slots)], False
             )
+        if hp6_probe.ENABLED:
+            hp6_probe.release_ended(released)
         return released
 
     def _set_backed(self, layer_slots: Sequence[Sequence[int]], backed: bool) -> int:
