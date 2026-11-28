@@ -1182,22 +1182,30 @@ _HUNG_LAUNCH_EXIT_CODE = 3
 
 
 def _fp8_mla_persistent_launch_worker(
-    replays: int, graph_launches: int, chunk_replays: int, chunk_deadline_s: float, results
+    batch_size: int,
+    min_kv_len: int,
+    max_kv_len: int,
+    duration_s: float,
+    graph_launches: int,
+    chunk_replays: int,
+    chunk_deadline_s: float,
+    results,
 ) -> None:
     """Replay persistent FP8 MLA decode launches; exit with _HUNG_LAUNCH_EXIT_CODE on a hang."""
     from tensorrt_llm._torch.attention.backends.prims_ts import BatchMLADecodePagedTSWrapper
 
     torch.manual_seed(0)
     device = torch.device("cuda")
-    batch_size, q_len, num_heads = 1024, 2, 128
-    kv_lora_rank, rope_dim, page_size, max_kv_len = 512, 64, 32, 640
+    q_len, num_heads = 2, 128
+    kv_lora_rank, rope_dim, page_size = 512, 64, 32
     head_dim = kv_lora_rank + rope_dim
     softmax_scale = (128 + rope_dim) ** -0.5
     fp8 = torch.float8_e4m3fn
-    # Two to five K tiles per work tile, odd and even counts mixed across the
-    # consecutive work tiles of a CTA: many order handoffs between work tiles.
-    seq_lens = torch.randint(129, max_kv_len + 1, (batch_size,), dtype=torch.int32, device=device)
-    pages_per_request = max_kv_len // page_size
+    # Odd and even K tile counts mixed across the consecutive work tiles of a CTA.
+    seq_lens = torch.randint(
+        min_kv_len, max_kv_len + 1, (batch_size,), dtype=torch.int32, device=device
+    )
+    pages_per_request = -(-max_kv_len // page_size)
     block_tables = torch.randperm(
         batch_size * pages_per_request, dtype=torch.int32, device=device
     ).view(batch_size, pages_per_request)
@@ -1219,7 +1227,7 @@ def _fp8_mla_persistent_launch_worker(
         kv_lora_rank,
         rope_dim,
         page_size,
-        max_kv_len,
+        pages_per_request * page_size,
         max_q_len=q_len,
         packed_query=False,
         q_dtype=fp8,
@@ -1270,34 +1278,46 @@ def _fp8_mla_persistent_launch_worker(
     end = torch.cuda.Event(enable_timing=True)
     start.record()
     pending = None
-    for index in range(replays // chunk_replays):
+    replays = 0
+    stop = time.monotonic() + duration_s
+    while time.monotonic() < stop:
         for _ in range(chunk_replays):
             graph.replay()
+        replays += chunk_replays
         done = torch.cuda.Event()
         done.record()
         if pending is not None:
-            wait_or_exit(pending, f"replay chunk {index - 1}")
+            wait_or_exit(pending, f"replay chunk ending at replay {replays - chunk_replays}")
         pending = done
     end.record()
     wait_or_exit(end, "last replay chunk")
     assert torch.equal(out, first), "repeated launches changed the output"
-    results.put(start.elapsed_time(end) * 1e3 / (replays * graph_launches))
+    launches = replays * graph_launches
+    results.put((launches, start.elapsed_time(end) * 1e3 / launches))
 
 
-def test_prims_ts_fp8_mla_persistent_dual_softmax_order(record_property) -> None:
+@pytest.mark.parametrize(
+    ("batch_size", "min_kv_len", "max_kv_len"),
+    [(112, 1700, 1900), (224, 1700, 1900), (512, 256, 1920), (1024, 129, 640)],
+    ids=["b112-kv1800", "b224-kv1800", "b512-kv256-1920", "b1024-kv129-640"],
+)
+def test_prims_ts_fp8_mla_persistent_dual_softmax_order(
+    record_property, batch_size: int, min_kv_len: int, max_kv_len: int
+) -> None:
     """FP8 MLA decode with many work tiles per CTA completes and stays correct.
 
     The FP8 schedule's two softmax groups hand K tiles to each other through
     named barriers; a persistent CTA must keep that handoff balanced across
-    its work tiles. A missed handoff hangs only under rare warp timing, so one
-    million launches run; a hung kernel poisons its process, so a spawned
-    process runs them.
+    its work tiles. A missed handoff hangs only under rare warp timing, so the
+    launches repeat for minutes; a hung kernel poisons its process, so a
+    spawned process runs them.
     """
     timeout_s = 540
     context = multiprocessing.get_context("spawn")
     results = context.Queue()
     process = context.Process(
-        target=_fp8_mla_persistent_launch_worker, args=(10_000, 100, 20, 60.0, results)
+        target=_fp8_mla_persistent_launch_worker,
+        args=(batch_size, min_kv_len, max_kv_len, 360.0, 100, 20, 60.0, results),
     )
     process.start()
     process.join(timeout=timeout_s)
@@ -1307,7 +1327,9 @@ def test_prims_ts_fp8_mla_persistent_dual_softmax_order(record_property) -> None
         pytest.fail(f"the persistent FP8 MLA launches did not finish in {timeout_s} s")
     assert process.exitcode != _HUNG_LAUNCH_EXIT_CODE, "a persistent FP8 MLA decode launch hung"
     assert process.exitcode == 0, f"the launch worker failed with exit code {process.exitcode}"
-    record_property("us_per_launch", round(results.get(timeout=10), 2))
+    launches, us_per_launch = results.get(timeout=10)
+    record_property("launches", launches)
+    record_property("us_per_launch", round(us_per_launch, 2))
 
 
 @pytest.mark.parametrize("dtype", [torch.float16, torch.bfloat16], ids=["fp16", "bf16"])
