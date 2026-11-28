@@ -16,6 +16,9 @@
 import functools
 import inspect
 import math
+import multiprocessing
+import os
+import time
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -1173,6 +1176,129 @@ def test_prims_ts_fp8_mla_scales_and_graph_replay(
     graph.replay()
     torch.cuda.synchronize()
     check_output()
+
+
+_HUNG_LAUNCH_EXIT_CODE = 3
+
+
+def _fp8_mla_persistent_launch_worker(launches: int, chunk: int, chunk_deadline_s: float) -> None:
+    """Repeat one persistent FP8 MLA decode launch; exit with _HUNG_LAUNCH_EXIT_CODE on a hang."""
+    from tensorrt_llm._torch.attention.backends.prims_ts import BatchMLADecodePagedTSWrapper
+
+    torch.manual_seed(0)
+    device = torch.device("cuda")
+    batch_size, q_len, num_heads = 512, 2, 128
+    kv_lora_rank, rope_dim, page_size, max_kv_len = 512, 64, 32, 2048
+    head_dim = kv_lora_rank + rope_dim
+    softmax_scale = (128 + rope_dim) ** -0.5
+    fp8 = torch.float8_e4m3fn
+    # Mixed lengths give the consecutive work tiles of a CTA odd and even K tile counts.
+    seq_lens = torch.randint(256, 1921, (batch_size,), dtype=torch.int32, device=device)
+    pages_per_request = max_kv_len // page_size
+    block_tables = torch.randperm(
+        batch_size * pages_per_request, dtype=torch.int32, device=device
+    ).view(batch_size, pages_per_request)
+    query = torch.randn(
+        batch_size, q_len, num_heads, head_dim, device=device, dtype=torch.bfloat16
+    ).to(fp8)
+    kv_cache = torch.randn(
+        batch_size * pages_per_request, page_size, head_dim, device=device, dtype=torch.bfloat16
+    ).to(fp8)
+    out = torch.empty(
+        batch_size, q_len, num_heads, kv_lora_rank, device=device, dtype=torch.bfloat16
+    )
+
+    wrapper = BatchMLADecodePagedTSWrapper()
+    wrapper.plan(
+        device,
+        batch_size,
+        num_heads,
+        kv_lora_rank,
+        rope_dim,
+        page_size,
+        max_kv_len,
+        max_q_len=q_len,
+        packed_query=False,
+        q_dtype=fp8,
+        kv_dtype=fp8,
+        out_dtype=torch.bfloat16,
+        mask_type="causal",
+        softmax_scale=softmax_scale,
+    )
+    policy = dict(wrapper._plan_state.policy)
+    print(f"policy: {policy}", flush=True)
+    # Two query tiles per request: every CTA runs several work tiles in turn.
+    assert policy["kernel"] == "throughput_2cta"
+    assert policy["use_persistent_scheduler"]
+
+    wrapper.run(query, kv_cache, block_tables, seq_lens, out=out)
+    torch.cuda.synchronize()
+    first = out.clone()
+
+    max_len = int(seq_lens.max().item())
+    pages = kv_cache.float()[block_tables[:, : -(-max_len // page_size)].long()]
+    pages = pages.reshape(batch_size, -1, head_dim)
+    scores = torch.einsum("bshd,bkd->bshk", query.float(), pages) * softmax_scale
+    visible = seq_lens[:, None] - q_len + torch.arange(1, q_len + 1, device=device)[None, :]
+    invalid = torch.arange(pages.shape[1], device=device)[None, None, :] >= visible[:, :, None]
+    scores.masked_fill_(invalid[:, :, None, :], float("-inf"))
+    ideal = torch.einsum("bshk,bkd->bshd", scores.softmax(-1), pages[..., :kv_lora_rank])
+    del pages, scores
+    error = (first.float() - ideal).norm(dim=-1) / ideal.norm(dim=-1)
+    # FP8 P rounding bounds the error per row; a wrong running max or sum is far larger.
+    assert error.max().item() < 0.15, f"max row relative error {error.max().item()}"
+    assert ((first.float() - ideal).norm() / ideal.norm()).item() < 0.05
+
+    def wait_or_exit(event: torch.cuda.Event, what: str) -> None:
+        deadline = time.monotonic() + chunk_deadline_s
+        while not event.query():
+            if time.monotonic() > deadline:
+                print(f"HANG: {what} did not complete in {chunk_deadline_s} s", flush=True)
+                os._exit(_HUNG_LAUNCH_EXIT_CODE)
+            time.sleep(0.005)
+
+    # Wait on the previous chunk while this one runs: the launch queue never fills,
+    # so a hung kernel cannot block the host before the deadline check.
+    start = torch.cuda.Event(enable_timing=True)
+    end = torch.cuda.Event(enable_timing=True)
+    start.record()
+    pending = None
+    for index in range(launches // chunk):
+        for _ in range(chunk):
+            wrapper.run(query, kv_cache, block_tables, seq_lens, out=out, validate=False)
+        done = torch.cuda.Event()
+        done.record()
+        if pending is not None:
+            wait_or_exit(pending, f"launch chunk {index - 1}")
+        pending = done
+    end.record()
+    wait_or_exit(end, "last launch chunk")
+    print(
+        f"{launches} launches: {start.elapsed_time(end) * 1e3 / launches:.1f} us each", flush=True
+    )
+    assert torch.equal(out, first), "repeated launches changed the output"
+
+
+def test_prims_ts_fp8_mla_persistent_dual_softmax_order() -> None:
+    """FP8 MLA decode with many work tiles per CTA completes and stays correct.
+
+    The FP8 schedule's two softmax groups hand K tiles to each other through
+    named barriers; a persistent CTA must keep that handoff balanced across
+    its work tiles. A hung kernel poisons its process, so a spawned process
+    runs the launches.
+    """
+    timeout_s = 540
+    process = multiprocessing.get_context("spawn").Process(
+        target=_fp8_mla_persistent_launch_worker, args=(100_000, 200, 60.0)
+    )
+    process.start()
+    process.join(timeout=timeout_s)
+    if process.is_alive():
+        process.kill()
+        process.join()
+        pytest.fail(f"the persistent FP8 MLA launches did not finish in {timeout_s} s")
+    assert process.exitcode != _HUNG_LAUNCH_EXIT_CODE, "a persistent FP8 MLA decode launch hung"
+    assert process.exitcode == 0, f"the launch worker failed with exit code {process.exitcode}"
 
 
 @pytest.mark.parametrize("dtype", [torch.float16, torch.bfloat16], ids=["fp16", "bf16"])

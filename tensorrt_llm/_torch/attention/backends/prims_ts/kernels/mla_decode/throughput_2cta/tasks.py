@@ -1339,6 +1339,10 @@ def create_softmax_task(
                     no_correction_out=no_correction_out,
                 )
             tmem_corr.commit()
+        if softmax_group_id == 1:
+            tmem_corr.close_softmax_order_odd()
+        else:
+            tmem_corr.close_softmax_order()
 
     def capture_softmax(tmem_s, tmem_corr, smem_p, work_queue, page_offsets):
         _capture_clc_work_tile_body(
