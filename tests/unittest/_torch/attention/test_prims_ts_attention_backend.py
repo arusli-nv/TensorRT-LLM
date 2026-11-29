@@ -18,6 +18,7 @@ import inspect
 import math
 import multiprocessing
 import os
+import queue
 import time
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -1178,9 +1179,6 @@ def test_prims_ts_fp8_mla_scales_and_graph_replay(
     check_output()
 
 
-_HUNG_LAUNCH_EXIT_CODE = 3
-
-
 def _fp8_mla_persistent_launch_worker(
     batch_size: int,
     min_kv_len: int,
@@ -1191,7 +1189,7 @@ def _fp8_mla_persistent_launch_worker(
     chunk_deadline_s: float,
     results,
 ) -> None:
-    """Replay persistent FP8 MLA decode launches; exit with _HUNG_LAUNCH_EXIT_CODE on a hang."""
+    """Replay persistent FP8 MLA decode launches for duration_s; report a hang to results."""
     from tensorrt_llm._torch.attention.backends.prims_ts import BatchMLADecodePagedTSWrapper
 
     torch.manual_seed(0)
@@ -1264,8 +1262,11 @@ def _fp8_mla_persistent_launch_worker(
         deadline = time.monotonic() + chunk_deadline_s
         while not event.query():
             if time.monotonic() > deadline:
-                print(f"HANG: {what} did not complete in {chunk_deadline_s} s", flush=True)
-                os._exit(_HUNG_LAUNCH_EXIT_CODE)
+                results.put(("hang", f"{what} did not complete in {chunk_deadline_s} s"))
+                results.close()
+                results.join_thread()
+                # A hung kernel also blocks process teardown; the parent kills it.
+                os._exit(1)
             time.sleep(0.005)
 
     graph = torch.cuda.CUDAGraph()
@@ -1293,7 +1294,7 @@ def _fp8_mla_persistent_launch_worker(
     wait_or_exit(end, "last replay chunk")
     assert torch.equal(out, first), "repeated launches changed the output"
     launches = replays * graph_launches
-    results.put((launches, start.elapsed_time(end) * 1e3 / launches))
+    results.put(("done", launches, start.elapsed_time(end) * 1e3 / launches))
 
 
 def _gpu_time_slice_worker(stop) -> None:
@@ -1310,44 +1311,51 @@ def _gpu_time_slice_worker(stop) -> None:
     [(112, 1700, 1900), (1024, 129, 640)],
     ids=["b112-kv1800", "b1024-kv129-640"],
 )
-@pytest.mark.parametrize("time_slice", [False, True], ids=["alone", "time-sliced"])
 def test_prims_ts_fp8_mla_persistent_dual_softmax_order(
-    record_property, batch_size: int, min_kv_len: int, max_kv_len: int, time_slice: bool
+    record_property, batch_size: int, min_kv_len: int, max_kv_len: int
 ) -> None:
-    """FP8 MLA decode with many work tiles per CTA completes and stays correct.
+    """Time-sliced FP8 MLA decode with many work tiles per CTA completes and stays correct.
 
     The FP8 schedule's two softmax groups hand K tiles to each other through
     named barriers; a persistent CTA must keep that handoff balanced across
-    its work tiles. A missed handoff hangs only under rare warp timing, so the
-    launches repeat for minutes; a hung kernel poisons its process, so a
-    spawned process runs them.
+    its work tiles. Preemption by a second CUDA context skews the two groups'
+    warps enough to expose a missed handoff within seconds. A hung kernel
+    poisons its process, so spawned processes run the launches.
     """
-    timeout_s = 540
+    timeout_s = 300
     context = multiprocessing.get_context("spawn")
     results = context.Queue()
+    stop = context.Event()
+    noise = context.Process(target=_gpu_time_slice_worker, args=(stop,))
     process = context.Process(
         target=_fp8_mla_persistent_launch_worker,
-        args=(batch_size, min_kv_len, max_kv_len, 360.0, 100, 20, 60.0, results),
+        args=(batch_size, min_kv_len, max_kv_len, 60.0, 100, 20, 30.0, results),
     )
-    stop = context.Event()
-    noise = context.Process(target=_gpu_time_slice_worker, args=(stop,)) if time_slice else None
-    if noise is not None:
-        noise.start()
+    noise.start()
     process.start()
-    process.join(timeout=timeout_s)
-    if noise is not None:
-        stop.set()
-        noise.join(timeout=60)
-        if noise.is_alive():
-            noise.kill()
-        record_property("time_slice_exitcode", noise.exitcode)
-    if process.is_alive():
-        process.kill()
-        process.join()
-        pytest.fail(f"the persistent FP8 MLA launches did not finish in {timeout_s} s")
-    assert process.exitcode != _HUNG_LAUNCH_EXIT_CODE, "a persistent FP8 MLA decode launch hung"
-    assert process.exitcode == 0, f"the launch worker failed with exit code {process.exitcode}"
-    launches, us_per_launch = results.get(timeout=10)
+    outcome = None
+    deadline = time.monotonic() + timeout_s
+    while outcome is None and process.is_alive() and time.monotonic() < deadline:
+        try:
+            outcome = results.get(timeout=1)
+        except queue.Empty:
+            pass
+    if outcome is None:
+        try:
+            outcome = results.get(timeout=5)
+        except queue.Empty:
+            pass
+    stop.set()
+    for child in (process, noise):
+        child.join(timeout=30)
+        if child.is_alive():
+            child.kill()
+            child.join()
+    assert outcome is not None, (
+        f"the launch worker gave no result (exit code {process.exitcode}, {timeout_s} s limit)"
+    )
+    assert outcome[0] != "hang", f"a persistent FP8 MLA decode launch hung: {outcome[1]}"
+    _, launches, us_per_launch = outcome
     record_property("launches", launches)
     record_property("us_per_launch", round(us_per_launch, 2))
 
