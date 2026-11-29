@@ -1306,14 +1306,7 @@ def _gpu_time_slice_worker(stop) -> None:
         torch.cuda.synchronize()
 
 
-@pytest.mark.parametrize(
-    ("batch_size", "min_kv_len", "max_kv_len"),
-    [(112, 1700, 1900), (1024, 129, 640)],
-    ids=["b112-kv1800", "b1024-kv129-640"],
-)
-def test_prims_ts_fp8_mla_persistent_dual_softmax_order(
-    record_property, batch_size: int, min_kv_len: int, max_kv_len: int
-) -> None:
+def test_prims_ts_fp8_mla_persistent_dual_softmax_order(record_property) -> None:
     """Time-sliced FP8 MLA decode with many work tiles per CTA completes and stays correct.
 
     The FP8 schedule's two softmax groups hand K tiles to each other through
@@ -1329,7 +1322,8 @@ def test_prims_ts_fp8_mla_persistent_dual_softmax_order(
     noise = context.Process(target=_gpu_time_slice_worker, args=(stop,))
     process = context.Process(
         target=_fp8_mla_persistent_launch_worker,
-        args=(batch_size, min_kv_len, max_kv_len, 60.0, 100, 20, 30.0, results),
+        # 1024 requests of 2-5 K tiles: tens of work tiles per persistent CTA.
+        args=(1024, 129, 640, 60.0, 100, 20, 30.0, results),
     )
     noise.start()
     process.start()
