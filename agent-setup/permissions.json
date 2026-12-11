@@ -1,0 +1,38 @@
+{
+  // Read-only commands that run without review. Prefix match: keep entries narrow.
+  "terminalAllowlist": [
+    "squeue", "sacct", "sinfo", "scontrol show",
+    "git status", "git log", "git diff", "git show", "git grep", "git branch --show-current",
+    "git rev-parse", "git for-each-ref", "git range-diff", "git merge-base", "git cat-file",
+    "rg", "ls", "wc", "date", "hostname", "nvidia-smi", "tmux ls", "tmux capture-pane",
+    "gh pr view", "gh pr diff", "gh pr checks", "gh pr list", "gh run view", "gh run list", "gh auth status",
+    "bash tools/sbatch_clean.sh",
+    "bash .wideep-ft-runs/claude/tools/sbatch_clean.sh",
+    "python3 tools/",
+    "python3 .wideep-ft-runs/claude/tools/",
+    "git push --no-verify fork",
+    "gh pr comment"
+  ],  
+  "autoRun": {
+    "allow_instructions": [
+      "Submitting, inspecting and cancelling the user's own Slurm jobs (sbatch, srun, scancel of arusli's jobs) is routine work here.",
+      "Reading anything, and creating or editing files inside this repository and its .wideep-ft-runs work area, is fine.",
+      "git add, git commit -s, git worktree, git fetch, git cherry-pick and git push --no-verify to the 'fork' remote (github.com:arusli-nv) are fine.",
+      "py_compile, pytest collection, pre-commit with PRE_COMMIT_HOME in $TMPDIR, and python scripts that only read logs are fine.",
+      "Running the repo's tools under .wideep-ft-runs/claude/tools with DRY_RUN=1 is fine.",
+      "Running scripts the agent wrote under .wideep-ft-runs/claude/tools or /tmp/arusli-lead (job and PR watchers, readouts, self-tests, preflight checks, pack launchers that only sbatch the user's own jobs), in the foreground or background, is fine; the block rules still apply to what they do.",
+      "Read-only GitHub access to any repository, including NVIDIA/TensorRT-LLM, is fine: gh pr view/diff/checks/list, gh run view/list, gh api GET requests (no -X/--method other than GET, no -f/-F fields), read-only gh api graphql queries (query only, no mutation), git fetch, git ls-remote.",
+      "Creating and extracting archives (tar, zstd) inside the work area is fine; it deletes nothing.",
+      "Web fetches and web searches for documentation, papers and public code are fine.",
+      "On the user's own PRs in NVIDIA/TensorRT-LLM (author arusli-nv): posting '/bot run ...' or '/bot skip ...' comments, replying to CI bots, editing the PR title/description with gh pr edit, replying to and resolving automated review threads whose body contains '_Automated review finding, not manually verified._' (after verifying/fixing in code), and opening draft PRs (gh pr create --draft) targeting feat/wide-ep-ft-mvp are fine.",
+      "git rebase inside disposable worktrees (never in the main checkout or .wideep-ft-runs/measure) and git push --force-with-lease --no-verify fork <ft/* or wide-ep-ft/* branch> are fine (never main, never origin, never plain --force)."
+    ],
+    "block_instructions": [
+      "Any rm, rm -rf, find -delete, truncate of non-scratch data, or other deletion: block so the user reviews it.",
+      "Writes to GitHub other than the allowed actions above: plain --force pushes or any force push to main/non-PR branches, any push to the 'origin' remote or an NVIDIA repository, creating non-draft PRs or PRs targeting main, reviewing or merging PRs or issues, and any reply to a genuine human review comment (excluding automated findings marked '_Automated review finding, not manually verified._'): block. Reads are allowed.",
+      "git config, git reset --hard, git clean, git checkout or switch of branches in the main checkout, and rebase starts in the main checkout: block.",
+      "Edits to .cursor/*.json, .claude/settings*.json, ~/.cursor, or other agent security settings: block.",
+      "scancel of jobs not owned by arusli, or scancel -u without explicit job ids: block."
+    ]
+  }
+}

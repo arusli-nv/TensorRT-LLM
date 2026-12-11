@@ -17,21 +17,21 @@ All production code, tests, docs, and the multi-node failover benchmark harness 
 | [#22535](https://github.com/NVIDIA/TensorRT-LLM/pull/22535) | Benchmark client counts SSE error events as failed requests | Approved, L0 **SUCCESS** (5,962 / 0) | Ready to merge |
 | [#22506](https://github.com/NVIDIA/TensorRT-LLM/pull/22506) | Stop attention-DP ranks together at shutdown; report original cached tokens across recompute | Approved, `MERGEABLE` (`9a7f5e787f`, CI running) | Merge once CI finishes |
 | [#22507](https://github.com/NVIDIA/TensorRT-LLM/pull/22507) | Runtime/serving fixes: guided recompute replay, SSE stream errors, frontend drain, VMM unmap | Approved, L0 **SUCCESS** (87 stages, 0 failed) | Ready to merge |
-| [#23830](https://github.com/NVIDIA/TensorRT-LLM/pull/23830) *(Draft)* | **Standalone bugfix (not FT):** fixes FP8 dual-softmax named-barrier deadlock in PrimTS MLA decode + deterministic GPU regression test + refreshed vendor patch | GitHub Actions green, L0 CI running (`89efc3bfe9`) | Undraft & route to attention/PrimTS owners |
+| [#23830](https://github.com/NVIDIA/TensorRT-LLM/pull/23830) *(Draft)* | **Standalone bugfix (not FT):** fixes FP8 dual-softmax named-barrier deadlock in PrimTS MLA decode + deterministic GPU regression test + refreshed vendor patch | GitHub Actions green; L0 #75740 passed **159,978** tests (all MLA/GB200 green; 1 unrelated A100 disagg flake `test_llm_disagg_gen_cancelled`) | Undraft, re-run `/bot run`, route to attention/PrimTS owners |
 
 ### B. Core Wide-EP Fault Tolerance Stack (`A–H` → `feat/wide-ep-ft-mvp`)
 
-*All 8 PRs are `MERGEABLE` and passed L0 with **0 failed tests** (`blossom-ci` shows `UNSTABLE` only until `ci: full pre-merge approved` is attached to run multi-GPU stages).*
+*All 8 PRs are `MERGEABLE`, all review comments are answered, and all 8 passed L0 with **0 failed tests** (`blossom-ci` shows `UNSTABLE` only until `ci: full pre-merge approved` is attached to run multi-GPU stages).*
 
 | Order | PR | Scope | Latest L0 | Status / Next Step |
 |---|---|---|---|---|
-| 1 (A) | [#22600](https://github.com/NVIDIA/TensorRT-LLM/pull/22600) | `enable_wide_ep_fault_tolerance` flag + FT MoE all-to-all (rank mask, abort, incomplete round) | 10,445 / 0 | Approved; attach `ci: full pre-merge approved`; 2 optional nits |
-| 2 (B) | [#22674](https://github.com/NVIDIA/TensorRT-LLM/pull/22674) | Unbacked CUDA VMM spare expert slots + EPLB expert restore | 166,991 / 0 | Approved; attach label; 2 review fixes pushed |
+| 1 (A) | [#22600](https://github.com/NVIDIA/TensorRT-LLM/pull/22600) | `enable_wide_ep_fault_tolerance` flag + FT MoE all-to-all (rank mask, abort, incomplete round) | 10,445 / 0 | Approved, all review threads replied; attach `ci: full pre-merge approved` |
+| 2 (B) | [#22674](https://github.com/NVIDIA/TensorRT-LLM/pull/22674) | Unbacked CUDA VMM spare expert slots + EPLB expert restore | 166,991 / 0 | Approved, 2 review fixes pushed & replied; attach label |
 | 3 (C) | [#22675](https://github.com/NVIDIA/TensorRT-LLM/pull/22675) | Membership record, separate authority process, rendezvous store | 754 / 0 | Approved, 0 open threads; attach label |
 | 4 (D) | [#22676](https://github.com/NVIDIA/TensorRT-LLM/pull/22676) | `HostExchange` & MNNVL memory over changing membership | 129 / 0 | Approved, 0 open threads; attach label |
 | 5 (E) | [#22729](https://github.com/NVIDIA/TensorRT-LLM/pull/22729) | Independent rank startup, replay log, node supervisor | 167,975 / 0 | Draft, approved, 0 open threads; undraft + attach label |
-| 6 (F) | [#22730](https://github.com/NVIDIA/TensorRT-LLM/pull/22730) | `RankFailureRecovery`, executor failover, recompute, and rejoin | 168,504 / 0 | Draft; 4 review fixes pushed; attach label |
-| 7 (G) | [#22731](https://github.com/NVIDIA/TensorRT-LLM/pull/22731) | Serving across lost ranks, multi-node launch, feature docs, E2E tests | 168,772 / 0 | Draft, approved; 3 review fixes pushed; attach label |
+| 6 (F) | [#22730](https://github.com/NVIDIA/TensorRT-LLM/pull/22730) | `RankFailureRecovery`, executor failover, recompute, and rejoin | 168,504 / 0 | Draft, all 4 review fixes pushed & replied; reviewer approves + attach label |
+| 7 (G) | [#22731](https://github.com/NVIDIA/TensorRT-LLM/pull/22731) | Serving across lost ranks, multi-node launch, feature docs, E2E tests | 168,772 / 0 | Draft, approved, all 3 review fixes pushed & replied; attach label |
 | 8 (H) | [#23193](https://github.com/NVIDIA/TensorRT-LLM/pull/23193) | MiniMax-M3 + DSpark support, streamed-request resume, faster restore, review merges, FT-off fast path | 168,870 / 0 + 4-node E2E PASS | Draft; attach label; click DCO "Re-run" (>250-commit cap); decide if `token_ban.py` + `runner.py` FT-off fixes stay in H or split to `main` |
 
 ### C. Consolidated Follow-Up PR (Reference / Cherry-Pick Stack on H)
