@@ -1,0 +1,13 @@
+model,mode,kind,rejoin1_s,rejoin2_s,rejoin3_s,median_s,src1,src2,src3
+r1,none,crash,0.337,0.382,0.396,0.382,logs/opt2-matrix-9488337/r1_none/server.node0.log:26806,logs/opt2-matrix-9488337/r1_none/server.node0.log:56995,logs/opt2-matrix-9488337/r1_none/server.node0.log:86919
+r1,none,node,0.612,0.855,0.780,0.780,logs/opt2-matrix-9488337/r1_none/server.node0.log:116723,logs/opt2-matrix-9488337/r1_none/server.node0.log:147458,logs/opt2-matrix-9488337/r1_none/server.node0.log:176554
+r1,offline,crash,0.605,0.457,0.347,0.457,logs/opt2-matrix-9488338/r1_offline/server.node0.log:29049,logs/opt2-matrix-9488338/r1_offline/server.node0.log:58160,logs/opt2-matrix-9488338/r1_offline/server.node0.log:90347
+r1,offline,node,0.637,0.797,0.721,0.721,logs/opt2-matrix-9488338/r1_offline/server.node0.log:121986,logs/opt2-matrix-9488338/r1_offline/server.node0.log:154749,logs/opt2-matrix-9488338/r1_offline/server.node0.log:184165
+r1,online,crash,0.902,0.879,1.061,0.902,logs/opt2-matrix-9488339/r1_online/server.node0.log:27360,logs/opt2-matrix-9488339/r1_online/server.node0.log:54370,logs/opt2-matrix-9488339/r1_online/server.node0.log:84452
+r1,online,node,1.496,1.577,1.497,1.497,logs/opt2-matrix-9488339/r1_online/server.node0.log:108933,logs/opt2-matrix-9488339/r1_online/server.node0.log:136823,logs/opt2-matrix-9488339/r1_online/server.node0.log:163391
+m3,none,crash,0.415,0.361,0.518,0.415,logs/opt2-matrix-9488340/m31_none/server.node0.log:405240,logs/opt2-matrix-9488340/m31_none/server.node0.log:431795,logs/opt2-matrix-9488340/m31_none/server.node0.log:449692
+m3,none,node,0.589,0.691,0.738,0.691,logs/opt2-matrix-9488340/m31_none/server.node0.log:475428,logs/opt2-matrix-9488340/m31_none/server.node0.log:493486,logs/opt2-matrix-9488340/m31_none/server.node0.log:514420
+m3,offline,crash,0.491,0.563,0.461,0.491,logs/opt2-matrix-9488341/m31_offline/server.node0.log:411446,logs/opt2-matrix-9488341/m31_offline/server.node0.log:427542,logs/opt2-matrix-9488341/m31_offline/server.node0.log:448012
+m3,offline,node,0.770,0.723,0.765,0.765,logs/opt2-matrix-9488341/m31_offline/server.node0.log:473187,logs/opt2-matrix-9488341/m31_offline/server.node0.log:490959,logs/opt2-matrix-9488341/m31_offline/server.node0.log:512768
+m3,online,crash,0.646,0.741,0.545,0.646,logs/opt2-matrix-9488342/m31_online/server.node0.log:409206,logs/opt2-matrix-9488342/m31_online/server.node0.log:429308,logs/opt2-matrix-9488342/m31_online/server.node0.log:448366
+m3,online,node,1.053,0.963,0.930,0.963,logs/opt2-matrix-9488342/m31_online/server.node0.log:473724,logs/opt2-matrix-9488342/m31_online/server.node0.log:495129,logs/opt2-matrix-9488342/m31_online/server.node0.log:516479

@@ -1,0 +1,19 @@
+scope,item,mean_pp,lower_bound_pp,margin_pp,value,source
+"MiniMax-M3.1-Flash, chat prompts (DS.G.2-5, tools/gsm_pool.py, 32 passes per question per phase, n 1319)",B accuracy,,,,86.375%,gsm-s-9403606.md:11
+"MiniMax-M3.1-Flash, chat prompts (DS.G.2-5, tools/gsm_pool.py, 32 passes per question per phase, n 1319)",P1 accuracy,,,,86.498%,gsm-s-9403606.md:12
+"MiniMax-M3.1-Flash, chat prompts (DS.G.2-5, tools/gsm_pool.py, 32 passes per question per phase, n 1319)",P2 accuracy,,,,86.578%,gsm-s-9403606.md:13
+"MiniMax-M3.1-Flash, chat prompts (DS.G.2-5, tools/gsm_pool.py, 32 passes per question per phase, n 1319)",P3 accuracy,,,,86.595%,gsm-s-9403606.md:14
+"MiniMax-M3.1-Flash, chat prompts (DS.G.2-5, tools/gsm_pool.py, 32 passes per question per phase, n 1319)",P2 - P1,+0.081,-0.233,-0.5,non-inferior,gsm-s-9403606.md:15
+"MiniMax-M3.1-Flash, chat prompts (DS.G.2-5, tools/gsm_pool.py, 32 passes per question per phase, n 1319)",P3 - P1,+0.097,-0.233,-0.5,non-inferior,gsm-s-9403606.md:16
+"MiniMax-M3.1-Flash, chat prompts (DS.G.2-5, tools/gsm_pool.py, 32 passes per question per phase, n 1319)",P1 - B,+0.123,-0.200,-0.5,non-inferior,gsm-s-9403606.md:17
+"MiniMax-M3.1-Flash, chat prompts (DS.G.2-5, tools/gsm_pool.py, 32 passes per question per phase, n 1319)",BAD answers,,,,"FT 0, B 0",gsm-s-9403606.md:18
+"MiniMax-M3.1-Flash, chat prompts (DS.G.2-5, tools/gsm_pool.py, 32 passes per question per phase, n 1319)",GSM_POOL_VERDICT,,,,PASS (4 shards),gsm-s-9403606.md:19
+"DeepSeek-R1, plain prompts (R1.G.1 here + R1.G.0 from W3-R1.G.0 9407015, re-judged VALID; 16 passes per question)",B accuracy,,,,94.565%,gsm-s-9403606.md:22
+"DeepSeek-R1, plain prompts (R1.G.1 here + R1.G.0 from W3-R1.G.0 9407015, re-judged VALID; 16 passes per question)",P1 accuracy,,,,94.622%,gsm-s-9403606.md:23
+"DeepSeek-R1, plain prompts (R1.G.1 here + R1.G.0 from W3-R1.G.0 9407015, re-judged VALID; 16 passes per question)",P2 accuracy,,,,94.593%,gsm-s-9403606.md:24
+"DeepSeek-R1, plain prompts (R1.G.1 here + R1.G.0 from W3-R1.G.0 9407015, re-judged VALID; 16 passes per question)",P3 accuracy,,,,94.447%,gsm-s-9403606.md:25
+"DeepSeek-R1, plain prompts (R1.G.1 here + R1.G.0 from W3-R1.G.0 9407015, re-judged VALID; 16 passes per question)",P2 - P1,-0.028,-0.315,-0.5,non-inferior,gsm-s-9403606.md:26
+"DeepSeek-R1, plain prompts (R1.G.1 here + R1.G.0 from W3-R1.G.0 9407015, re-judged VALID; 16 passes per question)",P3 - P1,-0.175,-0.478,-0.5,non-inferior,gsm-s-9403606.md:27
+"DeepSeek-R1, plain prompts (R1.G.1 here + R1.G.0 from W3-R1.G.0 9407015, re-judged VALID; 16 passes per question)",P1 - B,+0.057,-0.255,-0.5,non-inferior,gsm-s-9403606.md:28
+"DeepSeek-R1, plain prompts (R1.G.1 here + R1.G.0 from W3-R1.G.0 9407015, re-judged VALID; 16 passes per question)",BAD answers,,,,"FT 0, B 0",gsm-s-9403606.md:29
+"DeepSeek-R1, plain prompts (R1.G.1 here + R1.G.0 from W3-R1.G.0 9407015, re-judged VALID; 16 passes per question)",GSM_POOL_VERDICT,,,,PASS (2 shards),gsm-s-9403606.md:30

@@ -1,0 +1,2 @@
+VERDICT shard=R1.DEP32S.online.node.0 VALID
+VERDICT shard=R1.DEP32S.online.node.1 VALID

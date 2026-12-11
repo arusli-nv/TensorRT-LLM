@@ -1,0 +1,78 @@
+# The hero comparison from job 9608292 (tools/hero_paired_m31.sbatch), both arms on the same 4 GB200 nodes nvl72145-T06 nvl72145-T11 nvl72145-T12 nvl72145-T13: MiniMax-M3.1-Flash DEP16 with DSpark, no load balancer, Poisson 23.566 req/s from
+# one client process (seed 7), ISL 1024, OSL 1024, every request streamed.
+# fault_tolerant: 79dc3673bb, logs/opt2-openloop-m31-9608292/openloop.rows.jsonl; kill = its first fault, SIGKILL of rank 5 at 1796425308.527 (logs/readout-m31-9608292.csv:2).
+# default: 5a75d47400 over main 678cdbf0ee's build, logs/hero-default-restart-m31-9608292/measured/rows.0.jsonl; kill = SIGKILL of rank 5 at 1796427792.931563 (measured/kill.txt), then a full restart.
+# Bins: 10 s from each arm's first send (bin_start_s); tokens at each chunk's arrival, an ok request's chunk carrying its completion tokens / chunks, a failed request's chunk the mean of the ok chunks in its bin.
+# t_min = (bin centre - kill) / 60; in_flight = sent and not ended at the bin's end; failed_by_arrival = requests sent in the bin that failed.
+# Window: bin centres -1.5 to +8.5 min after each arm's kill; the fault-tolerant arm has 1 crash(es) inside it. The run has no later fault. Events: hero_pair_m31_9608292_events.csv. Written by tools/hero_pair_readout_m31.py.
+arm,bin_start_s,t_min,tok_s,arrivals,in_flight,failed_by_arrival
+fault_tolerant,210,-1.4385,23597.0,229,177,0
+fault_tolerant,220,-1.2718,24299.1,246,185,0
+fault_tolerant,230,-1.1052,25500.1,228,170,0
+fault_tolerant,240,-0.9385,22416.0,229,172,0
+fault_tolerant,250,-0.7718,23014.6,218,168,0
+fault_tolerant,260,-0.6052,22435.6,227,175,0
+fault_tolerant,270,-0.4385,23545.6,231,168,0
+fault_tolerant,280,-0.2718,23604.8,229,166,0
+fault_tolerant,290,-0.1052,23357.7,221,164,0
+fault_tolerant,300,0.0615,20798.8,225,205,0
+fault_tolerant,310,0.2282,24929.8,243,192,0
+fault_tolerant,320,0.3948,26161.9,250,202,0
+fault_tolerant,330,0.5615,24251.4,224,165,0
+fault_tolerant,340,0.7282,23477.3,229,179,0
+fault_tolerant,350,0.8948,21530.6,236,197,0
+fault_tolerant,360,1.0615,26128.0,224,179,0
+fault_tolerant,370,1.2282,21053.9,212,158,0
+fault_tolerant,380,1.3948,23799.8,264,215,0
+fault_tolerant,390,1.5615,25292.0,231,183,0
+fault_tolerant,400,1.7282,26178.3,234,160,0
+fault_tolerant,410,1.8948,21772.6,226,173,0
+fault_tolerant,420,2.0615,24198.6,227,173,0
+fault_tolerant,430,2.2282,22557.1,237,185,0
+fault_tolerant,440,2.3948,25240.8,235,176,0
+fault_tolerant,450,2.5615,21223.2,202,166,0
+fault_tolerant,460,2.7282,26045.1,273,198,0
+fault_tolerant,470,2.8948,23690.6,221,183,0
+fault_tolerant,480,3.0615,23824.2,235,194,0
+fault_tolerant,490,3.2282,24970.3,250,190,0
+fault_tolerant,500,3.3948,26158.5,240,175,0
+fault_tolerant,510,3.5615,22588.3,210,155,0
+fault_tolerant,520,3.7282,21304.7,254,213,0
+fault_tolerant,530,3.8948,25721.8,226,196,0
+fault_tolerant,540,4.0615,23368.8,220,165,0
+fault_tolerant,550,4.2282,23553.2,213,149,0
+fault_tolerant,560,4.3948,22118.4,231,164,0
+fault_tolerant,570,4.5615,23907.8,240,178,0
+fault_tolerant,580,4.7282,24390.6,225,164,0
+fault_tolerant,590,4.8948,21588.8,225,170,0
+fault_tolerant,600,5.0615,23770.0,223,165,0
+fault_tolerant,610,5.2282,22825.1,230,169,0
+fault_tolerant,620,5.3948,24629.9,243,191,0
+fault_tolerant,630,5.5615,23322.7,221,167,0
+fault_tolerant,640,5.7282,24394.1,246,176,0
+fault_tolerant,650,5.8948,26883.0,261,189,0
+fault_tolerant,660,6.0615,25984.8,263,197,0
+fault_tolerant,670,6.2282,25728.0,246,188,0
+fault_tolerant,680,6.3948,23292.9,210,163,0
+fault_tolerant,690,6.5615,22736.4,228,165,0
+fault_tolerant,700,6.7282,24064.6,242,180,0
+fault_tolerant,710,6.8948,24178.5,247,196,0
+fault_tolerant,720,7.0615,24425.2,239,195,0
+fault_tolerant,730,7.2282,24521.1,217,162,0
+fault_tolerant,740,7.3948,23453.4,229,174,0
+fault_tolerant,750,7.5615,24236.6,245,182,0
+fault_tolerant,760,7.7282,22961.7,210,160,0
+fault_tolerant,770,7.8948,24065.9,248,178,0
+fault_tolerant,780,8.0615,24385.6,226,165,0
+fault_tolerant,790,8.2282,22228.5,230,170,0
+fault_tolerant,800,8.3948,23908.1,241,186,0
+default,210,-1.4388,23814.5,226,180,0
+default,220,-1.2721,24164.7,236,175,0
+default,230,-1.1055,25095.1,248,174,0
+default,240,-0.9388,24019.6,219,153,0
+default,250,-0.7721,22792.9,228,162,0
+default,260,-0.6055,21611.6,216,170,0
+default,270,-0.4388,23196.2,227,169,0
+default,280,-0.2721,24595.0,226,165,3
+default,290,-0.1055,26011.3,239,163,129
+default,300,0.0612,3227.8,212,0,212

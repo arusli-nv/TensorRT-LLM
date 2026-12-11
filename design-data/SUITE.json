@@ -1,0 +1,8 @@
+{
+  "label": "DeepSeek-R1 open-loop runs (four shards across three seeds); MiniMax-M3.1-Flash and main warm restarts from the matched validation suite",
+  "models": {
+    "r1": "DeepSeek-R1",
+    "m3": "MiniMax-M3.1-Flash"
+  },
+  "fallbacks": {}
+}

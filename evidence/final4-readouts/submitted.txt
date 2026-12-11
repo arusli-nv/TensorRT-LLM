@@ -1,0 +1,31 @@
+DEP64 9416167 submitted 16:52
+DEP64-MAIN 9416168 submitted 16:52
+W1 9416474 submitted 17:09 FT 28b978bae3
+DEP32 9416475 submitted 17:09 FT 28b978bae3
+CASCADE 9417607 submitted 18:33 FT 28b978bae3
+DEP64 9417646 submitted 18:35 FT 28b978bae3 (+--contiguous)
+DEP64-MAIN 9417647 submitted 18:35 FT 28b978bae3 (+--contiguous)
+DEP32S 9417719 submitted 18:40 FT 28b978bae3
+VERIFY28B-A 9419232 submitted 20:05
+VERIFY28B-B1 9419270 submitted 20:07
+VERIFY28B-B2 9419271 submitted 20:07
+FTCOST-v4 (P2a) 9419684 submitted 20:34
+FTCOST-DEP32 (P2b) 9419806 submitted 20:41
+INFLIGHT (P3a) 9419977 submitted 20:54
+SMOKE-FIN4S 9420355 submitted 21:18
+OLH (P4a) 9420791 submitted 21:44
+VERIFY28B-B2r 9420812 submitted 21:46 (user 21:46; 9419271 refused: 2-domain placement)
+INFLIGHT-K-DS 9420910 submitted 21:52 (9419977 s1 harness crash: progress race)
+INFLIGHT-K-DS 9420910 CANCELLED 22:12: operator_watch first-trigger-only bug would void windows 2-3
+INFLIGHT-K21-DS 9421195 submitted 22:14 (launcher v21: one operator step per trigger line)
+INFLIGHT-K21-R1 9421196 submitted 22:14 (launcher v21: one operator step per trigger line)
+KVREUSE-normal 9421229 submitted 22:18 (fin4v, watcher 20 s)
+KVREUSE-normal 9421229 CANCELLED 22:33 before start: regen at client_procs=8
+P1S-1 9421578 submitted 22:35 (client_procs=8)
+P1S-2 9421579 submitted 22:35 (client_procs=8)
+MTPR 9421580 submitted 22:35 (client_procs=8)
+P1S-3 9421581 submitted 22:35 (client_procs=8)
+P1S-4 9421582 submitted 22:35 (client_procs=8)
+P1S-A2A 9421583 submitted 22:35 (client_procs=8)
+KVREUSE-normal 9421584 submitted 22:35 (client_procs=8)
+OLHR (OLH s0 same-seed re-run, readout rule) 9426291 submitted 03:40 (normal, 4n --contiguous, --time 120); dry run dryrun-final4-OLHR.txt rc 0

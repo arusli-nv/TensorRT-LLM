@@ -93,7 +93,7 @@ All core PRs have **0 failed tests on CI** (verified Dec 10–11, 2026).
 | [#22535](https://github.com/NVIDIA/TensorRT-LLM/pull/22535) | — | `0a7aede15e` | **SUCCESS** (L0 72614: 5,962 / 0) | Approved — write-access reviewer merges |
 | [#22506](https://github.com/NVIDIA/TensorRT-LLM/pull/22506) | `ft/combined-adp-disagg` | `e6a5d63f0d` | **SUCCESS** (L0 75505: 88 stages, 0 failed) | Approved, `CLEAN` — merge |
 | [#22507](https://github.com/NVIDIA/TensorRT-LLM/pull/22507) | `ft/combined-runtime` | `7227d4c34e` | **SUCCESS** (L0 75560: 87 stages, 0 failed) | Approved — merge |
-| **MLA Race Fix** *(see §3.C)* | `fix/mla-order-barrier-race` | `89efc3bfe9` | Ready to open on `main` (pushed on fork) | Standalone PrimTS FP8 MLA decode deadlock fix (unrelated to FT; GPU-proven job `9546628`) |
+| **MLA Race Fix** *(see §3.C)* | `fix/mla-order-barrier-race` | `89efc3bfe9` | Draft PR [#23830](https://github.com/NVIDIA/TensorRT-LLM/pull/23830) on `main` | Standalone PrimTS FP8 MLA decode deadlock fix (unrelated to FT; GPU-proven job `9546628`) |
 
 ### B. Core MVP Stack (`A–H`, targeting `feat/wide-ep-ft-mvp` at `678cdbf0ee`)
 
@@ -199,6 +199,6 @@ Every item below was probed on GB200 NVL72 with frozen pass/fail specs and expli
 - **Docs & tests:** `docs/source/features/wide-ep-fault-tolerance.md`, `tests/integration/defs/test_wide_ep_rank_failure.py`, `examples/wide_ep/fault_tolerance/` (in Follow-Up PR)
 
 ### Off-Cluster Survival Map
-- **GitHub PRs (`NVIDIA/TensorRT-LLM`):** `#22535`, `#22506`, `#22507`, `A–H` (`#22600`–`#23193`), Follow-Up Draft PR `#23828` (`wide-ep-ft/follow-ups-all`, `f6bcd6dfcd`), MLA Fix branch `arusli-nv:fix/mla-order-barrier-race` (`89efc3bfe9`).
+- **GitHub PRs (`NVIDIA/TensorRT-LLM`):** `#22535`, `#22506`, `#22507`, `A–H` (`#22600`–`#23193`), Follow-Up Draft PR `#23828` (`wide-ep-ft/follow-ups-all`, `f6bcd6dfcd`), MLA Fix Draft PR [#23830](https://github.com/NVIDIA/TensorRT-LLM/pull/23830) (`89efc3bfe9`).
 - **GitHub Fork Archive (`arusli-nv/TensorRT-LLM`, branch `wide-ep-ft/handoff-archive`):** this document, `DESIGN.md`, `DESIGN_DOC.md`, `TRANSFER_CONTEXT.md`, full checklists, human reply drafts (`pr-threads/`), raw benchmark CSVs (`evidence/`, `bench-audit/`), patches, figure/slide generators, and custom skills.
 - **Portable Bundle (`~/wideep_ft_transfer_2026-12-11.tar.gz`):** everything above plus binary deliverables (`DESIGN_DOC.docx`, `deck.pptx`, `deck_prod.pptx`, `summary_slide.pptx`, `next_steps_slide.pptx`).

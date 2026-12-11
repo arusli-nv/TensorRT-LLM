@@ -1,0 +1,14 @@
+t_s,event
+0,"load start (open loop, 31.756 req/s Poisson)"
+302.89,kill r5 (SIGKILL); detected; active 16->15
+304.87,"gen 1 COMMITTED (r5 removed; server-side transaction end; poll-observed 305.66, kill_to_commit 2.77 s)"
+368.4,kill r9 while degraded (SIGKILL); detected; active 15->14
+371.19,"gen 2 COMMITTED (r9 removed; poll-observed 371.70, kill_to_commit 3.31 s); r5 and r9 both out"
+551.56,gen 3 COMMITTED: r5 rejoin (admission) while r9 still out; active 14->15
+708.67,gen 4 COMMITTED: r9 rejoin (admission); active 15->16
+768.87,end of cascade window (r9 rejoin + 60 s)
+1011.44,"hang fault on r13 (SIGSTOP), after window"
+1072.23,"verdict: rank 13 is hung (60.1 s), log 11:19:57, after window"
+1083.78,"gen 5 COMMITTED (r13 removed, cause hung), after window"
+1094.27,"first false hang detection: r11 (healthy rank), after window"
+1154.37,"first false hang verdict logged: rank 11 is hung (11:21:20), after window"

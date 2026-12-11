@@ -1,0 +1,13 @@
+model,regime,pack,shard,case,status,reason,max_itl_s,commit_tx_s,failed_requests,deg_thr_ratio,deg_tpot_ratio,rest_thr_ratio,post_pre_thr,ref_row
+R1,block_reuse=false,pack-REG-9403607,R1.B.0,01-online-ft,VALID,,9.540559,7.244807,128,0.857288,1.184272,0.926159,0.997044,before.0-l32
+R1,block_reuse=true,pack-REG-9403607,R1.B.0,02-online-ft-reuse,FAIL,FAIL: rank 3 removed as hung in generation 4 (not a victim); rank 12 removed as hung in generation 5 (not a victim),64.446583,5.692309,217,0.198346,2.015524,0.843137,0.981375,before.0-l32
+R1,block_reuse=true,pack-REG-9403607,R1.B.1,01-online-ft-reuse,VALID,,5.93078,5.825148,128,0.870684,1.194231,0.914647,0.940831,before.0-l32
+R1,block_reuse=false,pack-REG-9403607,R1.B.1,02-online-ft,VALID,,9.67503,6.617133,128,0.888163,1.165793,0.948431,0.989978,before.0-l32
+DS,block_reuse=false,pack-REG-9403607,DS.B.2,01-online-ft,VALID,,5.592566,3.195663,128,0.812569,1.441725,1.015201,1.03457,before.0-l32
+DS,block_reuse=true,pack-REG-9403607,DS.B.2,02-online-ft-reuse,VALID,,3.310421,3.333745,128,0.763627,1.423503,0.935141,0.947983,before.0-l32
+DS,block_reuse=true,pack-REG-9403607,DS.B.3,01-online-ft-reuse,VALID,,2.891255,2.847227,124,0.83399,1.40749,1.014029,1.058512,before.0-l32
+DS,block_reuse=false,pack-REG-9403607,DS.B.3,02-online-ft,VALID,,5.339079,3.202588,128,0.781756,1.455846,0.976475,0.974209,before.0-l32
+R1,saturated l128 node loss,pack-REG-9403607,R1.F128.online.node.4,02-online-ft,VALID,,16.314285,6.616799,512,0.901023,1.124891,0.95982,0.960295,before.0-l128
+R1,saturated l128 node loss,pack-REG-9403607,R1.F128.online.node.5,01-online-ft,VALID,,15.564708,6.235259,512,0.904424,1.125901,0.892346,0.958675,before.0-l128
+DS,saturated l128 node loss,pack-REG-9403607,DS.F128.online.node.6,02-online-ft,VALID,,13.031323,3.396982,512,0.744317,1.507726,0.980896,0.983537,before.0-l128
+DS,saturated l128 node loss,pack-REG-9403607,DS.F128.online.node.7,01-online-ft,VALID,,14.690528,3.28025,512,0.737568,1.46971,0.977654,1.003887,before.0-l128

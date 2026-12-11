@@ -1,0 +1,2 @@
+VERDICT shard=R1.P1S.online.0 INVALID(client_cpu: online-main-2: procs=24 short=0 p95_max=43% (pid 1451371, 7 intervals) max=43% limit=50% lag_p95_max=28.0ms (32 heartbeats) lag_limit=10ms driver_p95=36% over: warmup-l128.part3.heartbeat lag p95 28 ms, warmup-l128.part5.heartbeat lag p95 16 ms)
+VERDICT shard=DS.P1S.none.0 VALID

@@ -1,0 +1,7 @@
+model,kind,n_valid,n_invalid,runs,packs,invalid_reason,method,mean_post_min_pct,mean_post_mean_pct,median_post_min_pct,median_post_mean_pct
+R1,crash,6,0,2,pack-RESTART-TIMELINE-9404835 pack-RT-R1-RERUN-9406030,,per-bin mean (median) of pct over the valid windows of every run,27.222757,102.537623,29.014294,102.077737
+R1,hang,0,2,2,pack-RESTART-TIMELINE-9404835 pack-RT-R1-RERUN-9406030,"client heartbeat missing, lagging > 1 s or with a gap > 2 s (rule 5)",per-bin mean (median) of pct over the valid windows of every run,,,,
+R1,node,2,0,2,pack-RESTART-TIMELINE-9404835 pack-RT-R1-RERUN-9406030,,per-bin mean (median) of pct over the valid windows of every run,0.81319,102.806567,0.81319,102.806567
+DS,crash,3,0,1,pack-RESTART-TIMELINE-9404835,,per-bin mean (median) of pct over the valid windows of every run,55.498274,99.418193,55.292531,99.576704
+DS,hang,1,0,1,pack-RESTART-TIMELINE-9404835,,per-bin mean (median) of pct over the valid windows of every run,0.0,98.864089,0.0,98.864089
+DS,node,1,0,1,pack-RESTART-TIMELINE-9404835,,per-bin mean (median) of pct over the valid windows of every run,26.67631,95.322554,26.67631,95.322554

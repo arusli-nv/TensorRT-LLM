@@ -1,0 +1,2 @@
+VERDICT shard=R1.TID.online FAIL(failure event not completed (rejoin not committed within the case): 01-online-gsm8k-ft: the rejoin was not seen)
+VERDICT shard=DS.TID.online FAIL(failure event not completed (rejoin not committed within the case): 01-online-gsm8k-ft: the rejoin was not seen)

@@ -1,0 +1,5 @@
+phase,seconds,source
+Relaunch,53.7,logs/hero-default-restart-9551528/measured/restart.json; logs/hero-default-restart-9551528/02_measured_restart/server.rank0.log executor_creation
+Load weights,61.5,logs/hero-default-restart-9551528/measured/restart.json; logs/hero-default-restart-9551528/02_measured_restart/server.rank0.log executor_creation
+Size KV cache and capture graphs,114.2,logs/hero-default-restart-9551528/measured/restart.json; logs/hero-default-restart-9551528/02_measured_restart/server.rank0.log executor_creation
+total,229.5,logs/hero-default-restart-9551528/measured/restart.json; logs/hero-default-restart-9551528/02_measured_restart/server.rank0.log executor_creation

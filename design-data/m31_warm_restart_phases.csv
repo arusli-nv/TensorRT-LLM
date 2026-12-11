@@ -1,0 +1,5 @@
+phase,seconds,source
+Relaunch,58.9,logs/opt2-restart-9488359/m31/restart.json; logs/opt2-restart-9488359/m31/03_restart/server.rank0.log executor_creation
+Load weights,46.3,logs/opt2-restart-9488359/m31/restart.json; logs/opt2-restart-9488359/m31/03_restart/server.rank0.log executor_creation
+Size KV cache and capture graphs,562.5,logs/opt2-restart-9488359/m31/restart.json; logs/opt2-restart-9488359/m31/03_restart/server.rank0.log executor_creation
+total,667.7,logs/opt2-restart-9488359/m31/restart.json; logs/opt2-restart-9488359/m31/03_restart/server.rank0.log executor_creation

@@ -1,0 +1,11 @@
+model,total_gpus,mode,failed_ranks,surviving_gpus,kill_to_commit_s,kill_to_first_token_s,client_gap_s,healthy_tok_s,degraded_tok_s,degraded_pct,failed_reqs,total_reqs,n_cycles,job_id
+DeepSeek-R1,16,offline,0,16,,,,46129.817,46129.817,100.0,,,8,9500879
+DeepSeek-R1,16,offline,1,15,2.869,2.492,2.564,45317.317,43978.831,97.0,0,49152,2,9500879
+DeepSeek-R1,16,offline,2,14,3.765,3.325,3.189,46402.442,43161.343,93.0,0,49152,2,9500879
+DeepSeek-R1,16,offline,3,13,3.438,3.706,3.711,46129.817,40395.589,87.6,0,49152,2,9500879
+DeepSeek-R1,16,offline,4,12,3.327,3.242,3.269,46224.444,39543.619,85.5,0,49152,2,9500879
+MiniMax-M3.1-Flash,16,offline,0,16,,,,48262.174,48262.174,100.0,,,8,9499907+9502461
+MiniMax-M3.1-Flash,16,offline,1,15,2.314,2.095,2.098,48302.248,44166.676,91.4,0,51200,2,9499907
+MiniMax-M3.1-Flash,16,offline,2,14,2.423,2.4,2.521,48294.57,43415.646,89.9,0,50176,2,9502461
+MiniMax-M3.1-Flash,16,offline,3,13,2.841,2.846,2.853,48080.432,42138.324,87.6,0,51200,2,9499907
+MiniMax-M3.1-Flash,16,offline,4,12,2.622,2.253,2.365,48516.685,39654.921,81.7,0,51200,2,9499907

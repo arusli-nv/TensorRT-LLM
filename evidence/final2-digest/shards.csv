@@ -1,0 +1,63 @@
+pack,pack_kind,model,shard,slot,type,kind,status,verdict_src,verdict,marked,cases
+pack-R1-FINAL-9403565,final,R1,R1.P.0,s0,P,,VALID,verdicts.txt,VALID,,3
+pack-R1-FINAL-9403565,final,R1,R1.P.1,s1,P,,VALID,verdicts.txt,VALID,,3
+pack-R1-FINAL-9403565,final,R1,R1.P.2,s2,P,,VALID,verdicts.txt,VALID,,3
+pack-R1-FINAL-9403565,final,R1,R1.P.3,s3,P,,VALID,verdicts.txt,VALID,,3
+pack-R1-FINAL-9403565,final,R1,R1.F32.none.node.4,s4,F32,node,VALID,verdicts.txt,VALID,,3
+pack-R1-FINAL-9403565,final,R1,R1.F32.none.crash.5,s5,F32,crash,VALID,verdicts.txt,VALID,,3
+pack-R1-FINAL-9403565,final,R1,R1.F32.none.hang.6,s6,F32,hang,VALID,verdicts.txt,VALID,,3
+pack-R1-FINAL-9403565,final,R1,R1.F32.offline.node.7,s7,F32,node,VALID,verdicts.txt,VALID,,3
+pack-R1-FINAL-9403565,final,R1,R1.F32.offline.crash.8,s8,F32,crash,VALID,verdicts.txt,VALID,,3
+pack-R1-FINAL-9403565,final,R1,R1.F32.offline.hang.9,s9,F32,hang,VALID,verdicts.txt,VALID,,3
+pack-R1-FINAL-9403565,final,R1,R1.F32.online.node.10,s10,F32,node,VALID,verdicts.txt,VALID,,3
+pack-R1-FINAL-9403565,final,R1,R1.F32.online.crash.11,s11,F32,crash,VALID,verdicts.txt,VALID,,3
+pack-R1-FINAL-9403565,final,R1,R1.F32.online.hang.12,s12,F32,hang,VALID,verdicts.txt,VALID,,3
+pack-DS-FINAL-9403566,final,DS,DS.P.0,s0,P,,VALID,verdicts.txt,VALID,,3
+pack-DS-FINAL-9403566,final,DS,DS.P.1,s1,P,,VALID,verdicts.txt,VALID,,3
+pack-DS-FINAL-9403566,final,DS,DS.P.2,s2,P,,VALID,verdicts.txt,VALID,,3
+pack-DS-FINAL-9403566,final,DS,DS.P.3,s3,P,,VALID,verdicts.txt,VALID,,3
+pack-DS-FINAL-9403566,final,DS,DS.F32.none.node.4,s4,F32,node,VALID,verdicts-recomputed.txt,VALID,,3
+pack-DS-FINAL-9403566,final,DS,DS.F32.none.crash.5,s5,F32,crash,VALID,verdicts-recomputed.txt,VALID,,3
+pack-DS-FINAL-9403566,final,DS,DS.F32.none.hang.6,s6,F32,hang,VALID,verdicts-recomputed.txt,VALID,,3
+pack-DS-FINAL-9403566,final,DS,DS.F32.offline.node.7,s7,F32,node,VALID,verdicts-recomputed.txt,VALID,,3
+pack-DS-FINAL-9403566,final,DS,DS.F32.offline.crash.8,s8,F32,crash,VALID,verdicts-recomputed.txt,VALID,,3
+pack-DS-FINAL-9403566,final,DS,DS.F32.offline.hang.9,s9,F32,hang,VALID,verdicts-recomputed.txt,VALID,,3
+pack-DS-FINAL-9403566,final,DS,DS.F32.online.node.10,s10,F32,node,VALID,verdicts-recomputed.txt,VALID,,3
+pack-DS-FINAL-9403566,final,DS,DS.F32.online.crash.11,s11,F32,crash,VALID,verdicts-recomputed.txt,VALID,,3
+pack-DS-FINAL-9403566,final,DS,DS.F32.online.hang.12,s12,F32,hang,VALID,verdicts-recomputed.txt,VALID,,3
+pack-REG-9403607,regimes,R1,R1.B.0,s0,B,node,VALID,verdicts.txt,VALID,,2
+pack-REG-9403607,regimes,R1,R1.B.1,s1,B,node,VALID,verdicts.txt,VALID,,2
+pack-REG-9403607,regimes,DS,DS.B.2,s2,B,node,VALID,verdicts.txt,VALID,,2
+pack-REG-9403607,regimes,DS,DS.B.3,s3,B,node,VALID,verdicts.txt,VALID,,2
+pack-REG-9403607,regimes,R1,R1.F128.online.node.4,s4,F128,node,VALID,verdicts.txt,VALID,,2
+pack-REG-9403607,regimes,R1,R1.F128.online.node.5,s5,F128,node,VALID,verdicts.txt,VALID,,2
+pack-REG-9403607,regimes,DS,DS.F128.online.node.6,s6,F128,node,VALID,verdicts.txt,VALID,,2
+pack-REG-9403607,regimes,DS,DS.F128.online.node.7,s7,F128,node,VALID,verdicts.txt,VALID,,2
+pack-HT-OA-9403608,healthy-tight + offab,R1,R1.HT.0,s0,HT,,VALID,verdicts.txt,VALID,,3
+pack-HT-OA-9403608,healthy-tight + offab,R1,R1.HT.1,s1,HT,,VALID,verdicts.txt,VALID,,3
+pack-HT-OA-9403608,healthy-tight + offab,DS,DS.HT.2,s2,HT,,VALID,verdicts.txt,VALID,,3
+pack-HT-OA-9403608,healthy-tight + offab,DS,DS.HT.3,s3,HT,,VALID,verdicts.txt,VALID,,3
+pack-HT-OA-9403608,healthy-tight + offab,R1,R1.OA.0,s4,OA,,VALID,verdicts.txt,VALID,,3
+pack-HT-OA-9403608,healthy-tight + offab,R1,R1.OA.1,s5,OA,,VALID,verdicts.txt,VALID,,3
+pack-HT-OA-9403608,healthy-tight + offab,R1,R1.OA.2,s6,OA,,VALID,verdicts.txt,VALID,,3
+pack-HT-OA-9403608,healthy-tight + offab,R1,R1.OA.3,s7,OA,,VALID,verdicts.txt,VALID,,3
+pack-GSM-S-9403606,gsm + stress,R1,R1.G.0,s0,G,,INVALID,verdicts-rejudged.txt,INVALID(launch never ran: online-gsm8k-ft),re-run in pack-W3-R1.G.0-9407015,2
+pack-GSM-S-9403606,gsm + stress,R1,R1.G.1,s1,G,,VALID,verdicts-rejudged.txt,VALID,,2
+pack-GSM-S-9403606,gsm + stress,DS,DS.G.2,s2,G,,VALID,verdicts-rejudged.txt,VALID,,2
+pack-GSM-S-9403606,gsm + stress,DS,DS.G.3,s3,G,,VALID,verdicts-rejudged.txt,VALID,,2
+pack-GSM-S-9403606,gsm + stress,DS,DS.G.4,s4,G,,VALID,verdicts-rejudged.txt,VALID,,2
+pack-GSM-S-9403606,gsm + stress,DS,DS.G.5,s5,G,,VALID,verdicts-rejudged.txt,VALID,,2
+pack-GSM-S-9403606,gsm + stress,R1,R1.S.0,s6,S,crash,VALID,verdicts-rejudged.txt,VALID,,1
+pack-W3-R1.G.0-9407015,gsm-retry,R1,R1.G.0,s0,G,,VALID,verdicts-rejudged.txt,VALID,,2
+pack-DEP32S-9403609,dep32,R1,R1.DEP32S.online.node.0,s0,DEP32S,node,VALID,verdicts.txt,VALID,,2
+pack-DEP32S-9403609,dep32,R1,R1.DEP32S.online.node.1,s1,DEP32S,node,VALID,verdicts.txt,VALID,,2
+pack-RESTART-TIMELINE-9404835,restart + timeline,R1,R1.T.none,s0,T,,VALID,verdicts.txt,VALID,,1
+pack-RESTART-TIMELINE-9404835,restart + timeline,DS,DS.T.none,s1,T,,VALID,verdicts.txt,VALID,,1
+pack-RESTART-TIMELINE-9404835,restart + timeline,DS,DS.R.none-offline,s2,R,,VALID,verdicts.txt,VALID,,4
+pack-RESTART-TIMELINE-9404835,restart + timeline,R1+DS,RD.R.online-none,s3,R,,VALID,verdicts.txt,VALID,,4
+pack-RT-R1-RERUN-9406030,timeline-rerun,R1,R1.T.none,s0,T,,VALID,verdicts.txt,VALID,,1
+pack-HANGPROBE2-9403567,diagnostic,R1,R1.HP2.0,s0,HP2,node,INVALID,verdicts.txt,INVALID(01-online-ft-kvtight-l128: result state missing; 01-online-ft-kvtight-l32: result state missing),,1
+pack-HANGPROBE3-9404297,diagnostic,R1,R1.HP3.online,s0,HP3,node,INVALID,verdicts.txt,INVALID(01-online-ft-kvtight-l128: result state missing; 01-online-ft-kvtight-l32: result state missing),,1
+pack-HANGPROBE3-9404297,diagnostic,R1,R1.HP3.none,s1,HP3,node,INVALID,verdicts.txt,INVALID(01-none-ft-kvtight-l128: result state missing; 01-none-ft-kvtight-l32: result state missing),,1
+pack-RR-9353988,restart (crash shards),R1,R1.R.crash.online,s0,R,crash,VALID,verdicts.txt,VALID,,2
+pack-RR-9353988,restart (crash shards),R1,R1.R.crash.offline,s4,R,crash,VALID,verdicts.txt,VALID,,2

@@ -1,0 +1,1 @@
+VERDICT shard=R1.INF.online FAIL(failure event not completed (rejoin not committed within the case): 01-online-gsm8k-ft-inflight: the rejoin was not seen)

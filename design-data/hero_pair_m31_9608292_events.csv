@@ -1,0 +1,9 @@
+# Events of hero_pair_m31_9608292.csv: t_s = seconds after the arm's kill. fault_tolerant rows come from logs/readout-m31-9608292.csv (line given; rejoin = kill_to_commit_s + commit_to_rejoin_s); default rows from logs/hero-default-restart-m31-9608292/measured/.
+arm,event,t_s,detail,source
+fault_tolerant,crash,0.000,SIGKILL of rank 5,readout-m31-9608292.csv:2
+fault_tolerant,first_token,1.790,first chunk after the failover commits,readout-m31-9608292.csv:2
+fault_tolerant,rejoin,226.486,rank 5 rejoin transaction begins,readout-m31-9608292.csv:2
+default,crash,0.000,"SIGKILL of rank 5, then a full restart",kill.txt
+default,gpus_free,7.906,the killed deployment's GPUs are free,restart.json gpus_free
+default,ready,579.251,the relaunched server is ready,restart.json ready
+default,first_answer,583.072,the relaunched server answers a probe request,restart.json first_answer

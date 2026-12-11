@@ -1,0 +1,6 @@
+pack,shard,slot,status,verdict_src,marked,verdict
+pack-GSM-S-9403606,R1.G.0,s0,INVALID,verdicts-rejudged.txt,re-run in pack-W3-R1.G.0-9407015,INVALID(launch never ran: online-gsm8k-ft)
+pack-HANGPROBE2-9403567,R1.HP2.0,s0,INVALID,verdicts.txt,,INVALID(01-online-ft-kvtight-l128: result state missing; 01-online-ft-kvtight-l32: result state missing)
+pack-HANGPROBE3-9404297,R1.HP3.online,s0,INVALID,verdicts.txt,,INVALID(01-online-ft-kvtight-l128: result state missing; 01-online-ft-kvtight-l32: result state missing)
+pack-HANGPROBE3-9404297,R1.HP3.none,s1,INVALID,verdicts.txt,,INVALID(01-none-ft-kvtight-l128: result state missing; 01-none-ft-kvtight-l32: result state missing)
+pack-REG-9403607,R1.B.0,s0,FAIL (case 02-online-ft-reuse),removal_check.py,,FAIL: rank 3 removed as hung in generation 4 (not a victim); rank 12 removed as hung in generation 5 (not a victim)

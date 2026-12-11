@@ -1,0 +1,11 @@
+t_s,event
+0.00,load start
+301.30,"kill r5 (SIGKILL, injector wall time)"
+303.11,gen 1 COMMITTED (r5 removed; server transaction end)
+365.67,"kill r9 (SIGKILL, injector wall time)"
+367.21,gen 2 COMMITTED (r9 removed; server transaction end)
+429.50,"kill r13 (SIGKILL, injector wall time)"
+430.99,gen 3 COMMITTED (r13 removed; server transaction end)
+592.46,gen 4 COMMITTED (r5 rejoin; server transaction end)
+655.87,gen 5 COMMITTED (r9 rejoin; server transaction end)
+724.18,gen 6 COMMITTED (r13 rejoin; server transaction end)

@@ -1,0 +1,67 @@
+shards 62 cases 155
+removal_check: 53 ok, 3 FAIL
+loading loss-load pack-R1-FINAL-9403565/s4/g0/03-none-ft
+loading loss-load pack-R1-FINAL-9403565/s5/g0/01-none-ft
+loading loss-load pack-R1-FINAL-9403565/s6/g0/03-none-ft
+loading loss-load pack-R1-FINAL-9403565/s7/g0/01-offline-ft
+loading loss-load pack-R1-FINAL-9403565/s8/g0/03-offline-ft
+loading loss-load pack-R1-FINAL-9403565/s9/g0/01-offline-ft
+loading loss-load pack-R1-FINAL-9403565/s10/g0/03-online-ft
+loading loss-load pack-R1-FINAL-9403565/s11/g0/01-online-ft
+loading loss-load pack-R1-FINAL-9403565/s12/g0/03-online-ft
+loading loss-load pack-DS-FINAL-9403566/s4/g0/03-none-ft
+loading loss-load pack-DS-FINAL-9403566/s5/g0/01-none-ft
+loading loss-load pack-DS-FINAL-9403566/s6/g0/03-none-ft
+loading loss-load pack-DS-FINAL-9403566/s7/g0/01-offline-ft
+loading loss-load pack-DS-FINAL-9403566/s8/g0/03-offline-ft
+loading loss-load pack-DS-FINAL-9403566/s9/g0/01-offline-ft
+loading loss-load pack-DS-FINAL-9403566/s10/g0/03-online-ft
+loading loss-load pack-DS-FINAL-9403566/s11/g0/01-online-ft
+loading loss-load pack-DS-FINAL-9403566/s12/g0/03-online-ft
+loading loss-load pack-REG-9403607/s0/g0/01-online-ft
+loading loss-load pack-REG-9403607/s0/g0/02-online-ft-reuse
+loading loss-load pack-REG-9403607/s1/g0/01-online-ft-reuse
+loading loss-load pack-REG-9403607/s1/g0/02-online-ft
+loading loss-load pack-REG-9403607/s2/g0/01-online-ft
+loading loss-load pack-REG-9403607/s2/g0/02-online-ft-reuse
+loading loss-load pack-REG-9403607/s3/g0/01-online-ft-reuse
+loading loss-load pack-REG-9403607/s3/g0/02-online-ft
+loading loss-load pack-REG-9403607/s4/g0/02-online-ft
+loading loss-load pack-REG-9403607/s5/g0/01-online-ft
+loading loss-load pack-REG-9403607/s6/g0/02-online-ft
+loading loss-load pack-REG-9403607/s7/g0/01-online-ft
+loading loss-load pack-GSM-S-9403606/s6/g0/01-online-ft
+loading loss-load pack-DEP32S-9403609/s0/g0/02-online-ft
+loading loss-load pack-DEP32S-9403609/s1/g0/01-online-ft
+wrote healthy.csv 42 rows
+wrote pareto.csv 18 rows
+wrote failover.csv 24 rows
+wrote rejoin.csv 18 rows
+wrote regimes.csv 12 rows
+wrote paired.csv 20 rows
+wrote stress.csv 1 rows
+wrote gsm.csv 18 rows
+wrote excluded.csv 5 rows
+wrote hangprobe.csv 3 rows
+wrote dep32.csv 4 rows
+restart readouts identical across packs: True
+RESTART 9404835 01-none-main-restart OK mode=none exit_s=16.3 first_token_s=393.9 down_s=410.3 harness_gap_s_excluded=18.4 failed_inflight=None model_s=34.4 profiling_executor_creation_s=191.4 final_executor_creation_s=104.1 executor_start_worker_s=0.0 worker_initialization_wait_s=347.5
+RESTART 9404835 03-offline-main-restart OK mode=offline exit_s=15.2 first_token_s=383.6 down_s=398.9 harness_gap_s_excluded=21.1 failed_inflight=None model_s=52.2 profiling_executor_creation_s=156.4 final_executor_creation_s=112.1 executor_start_worker_s=0.0 worker_initialization_wait_s=337.3
+RESTART 9404835 01-online-main-restart OK mode=online exit_s=19.1 first_token_s=447.7 down_s=466.9 harness_gap_s_excluded=17.8 failed_inflight=None model_s=103.1 profiling_executor_creation_s=167.6 final_executor_creation_s=112.0 executor_start_worker_s=0.0 worker_initialization_wait_s=402.6
+RESTART 9404835 03-none-main-restart OK mode=none exit_s=16.3 first_token_s=305.9 down_s=322.2 harness_gap_s_excluded=17.6 failed_inflight=None model_s=85.8 profiling_executor_creation_s=81.6 final_executor_creation_s=71.4 executor_start_worker_s=0.0 worker_initialization_wait_s=257.2
+RESTART_LOSS case="01-none-main-restart" rc=143 missing_results=null row_failed_requests=512 planned=225280 kill_wall_s=1795864189.430811 client_sigterm_wall_s=1795864192.492505 client_stop_s=11.001 client_sigkill=false source="stamps" completed_before_kill=814 completed_after_kill=2 in_flight_at_kill=512 sent_after_kill=2 failed_requests=512 failed_reasons={"client_stopped":512} never_sent=223952 server_in_flight_at_kill=7033
+RESTART_LOSS case="03-offline-main-restart" rc=143 missing_results=null row_failed_requests=512 planned=225280 kill_wall_s=1795865544.808835 client_sigterm_wall_s=1795865546.885238 client_stop_s=11.001 client_sigkill=false source="stamps" completed_before_kill=792 completed_after_kill=3 in_flight_at_kill=511 sent_after_kill=4 failed_requests=512 failed_reasons={"client_stopped":512} never_sent=223973 server_in_flight_at_kill=7027
+RESTART_LOSS case="01-online-main-restart" rc=143 missing_results=null row_failed_requests=512 planned=225280 kill_wall_s=1795864250.741253 client_sigterm_wall_s=1795864255.8288772 client_stop_s=13.001 client_sigkill=false source="stamps" completed_before_kill=1443 completed_after_kill=1 in_flight_at_kill=512 sent_after_kill=1 failed_requests=512 failed_reasons={"client_stopped":512} never_sent=223324 server_in_flight_at_kill=7634
+RESTART_LOSS case="03-none-main-restart" rc=143 missing_results=null row_failed_requests=512 planned=225280 kill_wall_s=1795865611.938199 client_sigterm_wall_s=1795865615.8474998 client_stop_s=11.001 client_sigkill=false source="stamps" completed_before_kill=503 completed_after_kill=2 in_flight_at_kill=512 sent_after_kill=2 failed_requests=512 failed_reasons={"client_stopped":512} never_sent=224263 server_in_flight_at_kill=6746
+RESTART 9353988 01-online-main-restart OK mode=online exit_s=17.3 first_token_s=483.5 down_s=500.8 harness_gap_s_excluded=15.2 failed_inflight=None model_s=225.5 profiling_executor_creation_s=99.8 final_executor_creation_s=95.3 executor_start_worker_s=0.0 worker_initialization_wait_s=436.8
+RESTART 9353988 01-offline-main-restart OK mode=offline exit_s=15.1 first_token_s=272.5 down_s=287.6 harness_gap_s_excluded=18.7 failed_inflight=None model_s=56.2 profiling_executor_creation_s=78.7 final_executor_creation_s=70.1 executor_start_worker_s=0.0 worker_initialization_wait_s=222.9
+RESTART_LOSS case="01-online-main-restart" rc=143 missing_results=null row_failed_requests=512 planned=225280 kill_wall_s=1795670978.597309 client_sigterm_wall_s=1795670982.7166698 client_stop_s=11.001 client_sigkill=false source="stamps" completed_before_kill=478 completed_after_kill=1 in_flight_at_kill=512 sent_after_kill=1 failed_requests=512 failed_reasons={"client_stopped":512} never_sent=224289 server_in_flight_at_kill=6721
+RESTART_LOSS case="01-offline-main-restart" rc=143 missing_results=null row_failed_requests=512 planned=225280 kill_wall_s=1795670851.666367 client_sigterm_wall_s=1795670854.7571566 client_stop_s=11.001 client_sigkill=false source="stamps" completed_before_kill=512 completed_after_kill=0 in_flight_at_kill=512 sent_after_kill=0 failed_requests=512 failed_reasons={"client_stopped":512} never_sent=224256 server_in_flight_at_kill=6752
+wrote restart.csv 6 rows
+wrote timeline_runs.csv 3 rows
+wrote timeline_kills.csv 15 rows
+wrote timeline_kinds.csv 6 rows
+wrote timeline.csv 210 rows
+wrote all_cases.csv 155 rows
+wrote shards.csv 62 rows
+wrote FINAL_NUMBERS.md; warnings 0

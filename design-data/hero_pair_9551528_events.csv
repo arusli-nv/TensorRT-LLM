@@ -1,0 +1,13 @@
+# Events of hero_pair_9551528.csv: t_s = seconds after the arm's kill. fault_tolerant rows come from logs/readout-9551528.csv (line given; rejoin = kill_to_commit_s + commit_to_rejoin_s); default rows from logs/hero-default-restart-9551528/measured/.
+arm,event,t_s,detail,source
+fault_tolerant,crash,0.000,SIGKILL of rank 5,readout-9551528.csv:2
+fault_tolerant,first_token,3.360,first chunk after the failover commits,readout-9551528.csv:2
+fault_tolerant,rejoin,207.340,rank 5 rejoin transaction begins,readout-9551528.csv:2
+fault_tolerant,crash,63.073,SIGKILL of rank 9,readout-9551528.csv:3
+fault_tolerant,first_token,65.669,first chunk after the failover commits,readout-9551528.csv:3
+fault_tolerant,rejoin,267.865,rank 9 rejoin transaction begins,readout-9551528.csv:3
+fault_tolerant,next_fault,570.620,hang of rank 13,readout-9551528.csv:4
+default,crash,0.000,"SIGKILL of rank 5, then a full restart",kill.txt
+default,gpus_free,7.645,the killed deployment's GPUs are free,restart.json gpus_free
+default,ready,223.598,the relaunched server is ready,restart.json ready
+default,first_token,229.003,first chunk after the GPUs are free,rows.0.jsonl

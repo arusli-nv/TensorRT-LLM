@@ -1,0 +1,4 @@
+model,pack,shard,case,job_valid,job_why,rate_target,rate_factor,achieved_rate,sent,rerun_same_seeds,client_lag_p99_s,client_lag_max_s,late_sends,arrivals,source
+R1,pack-RESTART-TIMELINE-9404835,R1.T.none,01-none-timeline,True,,41.8795,0.8,41.967714,128883,True,0.274,1.327,37631,128883,logs/pack-RESTART-TIMELINE-9404835/s0/g0/01-none-timeline/open_loop_timeline.json
+DS,pack-RESTART-TIMELINE-9404835,DS.T.none,01-none-timeline,True,,42.8946,0.8,42.903377,118326,False,0.032,0.221,13154,118326,logs/pack-RESTART-TIMELINE-9404835/s1/g0/01-none-timeline/open_loop_timeline.json
+R1,pack-RT-R1-RERUN-9406030,R1.T.none,01-none-timeline,True,,41.8795,0.8,41.978692,129504,True,0.255,2.015,34573,129504,logs/pack-RT-R1-RERUN-9406030/s0/g0/01-none-timeline/open_loop_timeline.json

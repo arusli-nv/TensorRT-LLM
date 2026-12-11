@@ -1,0 +1,6 @@
+pack,cycle,kind,victim,baseline_tok_s,min_bin_pct,mean_post_pct,proportional_pct,valid,why,source
+pack-RESTART-TIMELINE-9404835,0,crash,4,43209.040429,61.225419,102.472819,93.75,True,,logs/pack-RESTART-TIMELINE-9404835/s1/g0/01-none-timeline/open_loop_timeline.json
+pack-RESTART-TIMELINE-9404835,1,crash,6,44745.774549,55.292531,97.496475,93.75,True,,logs/pack-RESTART-TIMELINE-9404835/s1/g0/01-none-timeline/open_loop_timeline.json
+pack-RESTART-TIMELINE-9404835,2,crash,9,44563.721445,49.97687,98.285285,93.75,True,,logs/pack-RESTART-TIMELINE-9404835/s1/g0/01-none-timeline/open_loop_timeline.json
+pack-RESTART-TIMELINE-9404835,3,hang,10,43945.229431,0.0,98.864089,93.75,True,,logs/pack-RESTART-TIMELINE-9404835/s1/g0/01-none-timeline/open_loop_timeline.json
+pack-RESTART-TIMELINE-9404835,4,node,12;13;14;15,44758.332166,26.67631,95.322554,75.0,True,,logs/pack-RESTART-TIMELINE-9404835/s1/g0/01-none-timeline/open_loop_timeline.json

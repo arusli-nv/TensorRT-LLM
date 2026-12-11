@@ -1,0 +1,16 @@
+DS.P1S.none l128 strict-valid shards=2 n(F1,F0,M0)=(4,4,2) F1/F0=0.9965 F0/M0=0.9957 F1/M0=0.9922 TPOTp50 F1/F0=1.0042 spread F0=1.44% PASS
+DS.P1S.none l128 all shards=2 n(F1,F0,M0)=(4,4,2) F1/F0=0.9965 F0/M0=0.9957 F1/M0=0.9922 TPOTp50 F1/F0=1.0042 spread F0=1.44% PASS
+DS.P1S.none l4 strict-valid shards=2 n(F1,F0,M0)=(4,4,2) F1/F0=0.9853 F0/M0=1.0217 F1/M0=1.0067 TPOTp50 F1/F0=1.0179 spread F0=6.89% PASS
+DS.P1S.none l4 all shards=2 n(F1,F0,M0)=(4,4,2) F1/F0=0.9853 F0/M0=1.0217 F1/M0=1.0067 TPOTp50 F1/F0=1.0179 spread F0=6.89% PASS
+R1.P1S.none l128 strict-valid shards=1 n(F1,F0,M0)=(2,2,1) F1/F0=0.9851 F0/M0=0.9909 F1/M0=0.9762 TPOTp50 F1/F0=1.0146 spread F0=1.42% incomplete
+R1.P1S.none l128 all shards=2 n(F1,F0,M0)=(4,4,2) F1/F0=0.9827 F0/M0=0.9923 F1/M0=0.9751 TPOTp50 F1/F0=1.0126 spread F0=2.60% PASS
+R1.P1S.none l4 strict-valid shards=1 n(F1,F0,M0)=(2,2,1) F1/F0=0.9834 F0/M0=1.0017 F1/M0=0.9851 TPOTp50 F1/F0=1.0162 spread F0=0.26% incomplete
+R1.P1S.none l4 all shards=2 n(F1,F0,M0)=(4,4,2) F1/F0=0.9847 F0/M0=1.0004 F1/M0=0.9851 TPOTp50 F1/F0=1.0151 spread F0=0.42% PASS
+R1.P1S.offline l128 strict-valid shards=1 n(F1,F0,M0)=(2,2,1) F1/F0=0.9952 F0/M0=1.0091 F1/M0=1.0043 TPOTp50 F1/F0=1.0018 spread F0=0.82% incomplete
+R1.P1S.offline l128 all shards=2 n(F1,F0,M0)=(4,4,2) F1/F0=1.0045 F0/M0=0.9871 F1/M0=0.9914 TPOTp50 F1/F0=1.0152 spread F0=9.38% PASS
+R1.P1S.offline l4 strict-valid shards=1 n(F1,F0,M0)=(2,2,1) F1/F0=0.9942 F0/M0=1.0009 F1/M0=0.9951 TPOTp50 F1/F0=1.0041 spread F0=0.03% incomplete
+R1.P1S.offline l4 all shards=2 n(F1,F0,M0)=(4,4,2) F1/F0=0.9917 F0/M0=1.0012 F1/M0=0.9930 TPOTp50 F1/F0=1.0061 spread F0=0.45% PASS
+R1.P1S.online l128 strict-valid shards=1 n(F1,F0,M0)=(2,2,1) F1/F0=0.9853 F0/M0=0.9954 F1/M0=0.9808 TPOTp50 F1/F0=0.9999 spread F0=0.39% incomplete
+R1.P1S.online l128 all shards=2 n(F1,F0,M0)=(4,4,2) F1/F0=0.9869 F0/M0=0.9965 F1/M0=0.9834 TPOTp50 F1/F0=1.0078 spread F0=1.78% PASS
+R1.P1S.online l4 strict-valid shards=1 n(F1,F0,M0)=(2,2,1) F1/F0=0.9847 F0/M0=1.0018 F1/M0=0.9864 TPOTp50 F1/F0=1.0157 spread F0=0.10% incomplete
+R1.P1S.online l4 all shards=2 n(F1,F0,M0)=(4,4,2) F1/F0=0.9840 F0/M0=1.0023 F1/M0=0.9863 TPOTp50 F1/F0=1.0163 spread F0=0.44% PASS

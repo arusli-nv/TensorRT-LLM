@@ -1,0 +1,16 @@
+model,pack,cycle,kind,victim,baseline_tok_s,min_bin_pct,mean_post_pct,proportional_pct,deficit_tokens,rejoin_s,valid,why,source
+R1,pack-RESTART-TIMELINE-9404835,0,crash,3,42441.123847,29.814681,101.962209,93.75,-249835.040936,,True,,logs/pack-RESTART-TIMELINE-9404835/s0/g0/01-none-timeline/open_loop_timeline.json
+R1,pack-RESTART-TIMELINE-9404835,1,hang,5,43481.741391,0.0,94.208783,93.75,755436.538012,,False,"client heartbeat missing, lagging > 1 s or with a gap > 2 s (rule 5)",logs/pack-RESTART-TIMELINE-9404835/s0/g0/01-none-timeline/open_loop_timeline.json
+R1,pack-RESTART-TIMELINE-9404835,2,crash,4,42296.922157,33.162706,102.13062,93.75,-270355.961014,245.188944,True,,logs/pack-RESTART-TIMELINE-9404835/s0/g0/01-none-timeline/open_loop_timeline.json
+R1,pack-RESTART-TIMELINE-9404835,3,crash,11,41626.049123,11.639195,103.39642,93.75,-424138.604289,,True,,logs/pack-RESTART-TIMELINE-9404835/s0/g0/01-none-timeline/open_loop_timeline.json
+R1,pack-RESTART-TIMELINE-9404835,4,node,12;13;14;15,41410.137492,0.616037,102.019465,75.0,-250879.001949,,True,,logs/pack-RESTART-TIMELINE-9404835/s0/g0/01-none-timeline/open_loop_timeline.json
+DS,pack-RESTART-TIMELINE-9404835,0,crash,4,43209.040429,61.225419,102.472819,93.75,-320544.460071,,True,,logs/pack-RESTART-TIMELINE-9404835/s1/g0/01-none-timeline/open_loop_timeline.json
+DS,pack-RESTART-TIMELINE-9404835,1,crash,6,44745.774549,55.292531,97.496475,93.75,336066.44729,193.501305,True,,logs/pack-RESTART-TIMELINE-9404835/s1/g0/01-none-timeline/open_loop_timeline.json
+DS,pack-RESTART-TIMELINE-9404835,2,crash,9,44563.721445,49.97687,98.285285,93.75,229242.242885,262.66527,True,,logs/pack-RESTART-TIMELINE-9404835/s1/g0/01-none-timeline/open_loop_timeline.json
+DS,pack-RESTART-TIMELINE-9404835,3,hang,10,43945.229431,0.0,98.864089,93.75,149753.649274,246.147459,True,,logs/pack-RESTART-TIMELINE-9404835/s1/g0/01-none-timeline/open_loop_timeline.json
+DS,pack-RESTART-TIMELINE-9404835,4,node,12;13;14;15,44758.332166,26.67631,95.322554,75.0,628064.051504,,True,,logs/pack-RESTART-TIMELINE-9404835/s1/g0/01-none-timeline/open_loop_timeline.json
+R1,pack-RT-R1-RERUN-9406030,0,crash,3,42471.946979,28.213907,101.585748,93.75,-202049.37232,,True,,logs/pack-RT-R1-RERUN-9406030/s0/g0/01-none-timeline/open_loop_timeline.json
+R1,pack-RT-R1-RERUN-9406030,1,hang,5,43227.404808,0.0,97.875885,93.75,275459.992203,,False,"client heartbeat missing, lagging > 1 s or with a gap > 2 s (rule 5)",logs/pack-RT-R1-RERUN-9406030/s0/g0/01-none-timeline/open_loop_timeline.json
+R1,pack-RT-R1-RERUN-9406030,2,crash,4,42060.99961,39.41898,102.709076,93.75,-341839.345029,252.033017,True,,logs/pack-RT-R1-RERUN-9406030/s0/g0/01-none-timeline/open_loop_timeline.json
+R1,pack-RT-R1-RERUN-9406030,3,crash,11,41921.106173,21.087074,103.441668,93.75,-432835.617934,,True,,logs/pack-RT-R1-RERUN-9406030/s0/g0/01-none-timeline/open_loop_timeline.json
+R1,pack-RT-R1-RERUN-9406030,4,node,12;13;14;15,41192.678882,1.010342,103.593669,75.0,-444098.619883,,True,,logs/pack-RT-R1-RERUN-9406030/s0/g0/01-none-timeline/open_loop_timeline.json

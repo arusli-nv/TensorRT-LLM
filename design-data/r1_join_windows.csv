@@ -1,0 +1,4 @@
+job,kill_to_commit_s,kill_to_release_s,release_to_relaunch_s,relaunch_to_first_forward_s,relaunch_to_rejoin_commit_s,pause_s,source
+R1.F32.none.node.4,7.6,120.8,0.9,133.6,264.7,0.695,"logs/pack-R1-FINAL-9403565/s4/g0/03-none-ft/external_join_verdict.txt:10 (window), :11 (pause)"
+R1.F32.offline.node.7,6.7,120.4,0.8,156.4,265.4,0.626,"logs/pack-R1-FINAL-9403565/s7/g0/01-offline-ft/external_join_verdict.txt:10 (window), :11 (pause)"
+R1.F32.online.node.10,6.5,120.9,1.2,147.6,295.1,2.202,"logs/pack-R1-FINAL-9403565/s10/g0/03-online-ft/external_join_verdict.txt:10 (window), :11 (pause)"

@@ -1,0 +1,13 @@
+model,mode,kind,kill,first_token_s,kv_remap_s,back_s,load_s
+r1,none,crash,1,2.486,0.669,0.000,0.924
+r1,none,node,2,3.250,0.870,0.842,0.668
+r1,offline,crash,2,2.003,0.373,0.000,1.037
+r1,offline,node,0,2.973,0.834,0.735,0.671
+r1,online,crash,0,2.464,0.367,0.955,0.226
+r1,online,node,0,3.179,0.645,0.908,0.996
+m3,none,crash,2,2.149,0.313,1.149,0.018
+m3,none,node,1,2.636,0.800,0.782,0.375
+m3,offline,crash,2,1.718,0.320,0.274,0.193
+m3,offline,node,1,2.159,0.427,0.644,0.359
+m3,online,crash,0,1.406,0.242,0.397,0.115
+m3,online,node,0,2.450,0.363,0.767,0.603

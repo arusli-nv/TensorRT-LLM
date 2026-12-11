@@ -1,0 +1,9 @@
+job,mode,phase,segment,seconds,resolution,source
+9488359,none,1 kill -> relaunch,kill_to_gpus_free,3.0,stamp,logs/opt2-restart-9488359/m31/restart.json restart 3 (median of 3); relaunch/weights split approx from GPU_TO_DOC 9488359 block
+9488359,none,1 kill -> relaunch,gpus_free_to_launch,0.0,stamp,logs/opt2-restart-9488359/m31/restart.json restart 3 (median of 3); relaunch/weights split approx from GPU_TO_DOC 9488359 block
+9488359,none,2 process start + model load,launch_to_rank0_process_start,45.0,approx,logs/opt2-restart-9488359/m31/restart.json restart 3 (median of 3); relaunch/weights split approx from GPU_TO_DOC 9488359 block
+9488359,none,2 process start + model load,rank0_process_start_to_model_loaded,42.0,approx,logs/opt2-restart-9488359/m31/restart.json restart 3 (median of 3); relaunch/weights split approx from GPU_TO_DOC 9488359 block
+9488359,none,3 KV estimation / autotune / warmup + CUDA graph capture,model_loaded_to_executor_ready,573.2,remainder,logs/opt2-restart-9488359/m31/restart.json restart 3 (median of 3); relaunch/weights split approx from GPU_TO_DOC 9488359 block
+9488359,none,3b executor ready -> HTTP server up,executor_ready_to_http_server_up,0.0,in ready stamp,logs/opt2-restart-9488359/m31/restart.json restart 3 (median of 3); relaunch/weights split approx from GPU_TO_DOC 9488359 block
+9488359,none,4 server ready -> first answer,http_server_up_to_first_answer,4.5,stamp,logs/opt2-restart-9488359/m31/restart.json restart 3 (median of 3); relaunch/weights split approx from GPU_TO_DOC 9488359 block
+9488359,none,total,kill_to_first_answer,667.7,stamp,logs/opt2-restart-9488359/m31/restart.json restart 3 (median of 3); relaunch/weights split approx from GPU_TO_DOC 9488359 block

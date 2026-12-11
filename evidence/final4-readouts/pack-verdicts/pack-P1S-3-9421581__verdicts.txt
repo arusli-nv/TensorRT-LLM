@@ -1,0 +1,2 @@
+VERDICT shard=R1.P1S.none.1 VALID
+VERDICT shard=R1.P1S.offline.1 VALID

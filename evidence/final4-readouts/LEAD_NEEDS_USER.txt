@@ -1,0 +1,176 @@
+Questions only the user can answer. The lead parks the track, keeps every other track moving, and deletes a line once answered.
+(Pruned 2026-11-27 22:50 PT to live user-only items; answered by the 22:10 overnight plan: the PR B NVFP4 fix (pushed to B,
+merged forward), OFFAB2, the seeded DEP32 rerun, the l1 nsys probe (skipped). History is in STATUS.md.)
+
+- 2026-11-27 10:35 LABEL: #22731 (and #22730) 'Check LLM API Compatibility Label' fails: API stability reference files
+  changed; apply exactly one label, 'api-compatible' (additive fields) or 'api-breaking'. The lead cannot set labels.
+- 12:28 APPROVAL: #22507 L0 #72879: 0 failed tests; only Multi-GPU dispatch blocked (needs 'ci: full pre-merge approved',
+  auto-added on approval; the PR is REVIEW_REQUIRED). Needs an approving review or a trt-llm-ci-approvers member to add the
+  label, then /bot run.
+- 11:35 FILE UPSTREAM: HANGPROBE 9389981: MAIN (no FT, no failure) R1 online with enable_block_reuse=true stalls (the host
+  waits on its GPU in SpecSampler.update_requests; the wave bound ends it at l128); FT-on with no failure removes 5 ranks
+  as hung one by one. A main bug, not FT. File the issue / NVBug yourself. Doc default: regime B R1 reuse=true stays FAIL
+  with "main bug, reproduces without FT", showing FT's detector keeping the deployment serving.
+- 12:15 REPLY (post it yourself) on #22676 to Chien-Chun r4702805060: "Done in 8e2b0f91e0: a native set_wake_word
+  (std::atomic_ref<int32_t>::store) is the only writer of the wake word now; cancel() and the post-cancel reset both use
+  it. New GPU test test_host_exchange_native.py ends a native wait_for_slots on another thread with it, and ends
+  MnnvlHostExchangeGroup.wait via cancel() twice (proving the reset). Note: before the change the tests fail only because
+  the binding is missing; the old numpy store happened to work in practice, the race was formal."
+- 22:35 DECISION (default applied: drop): RESTART-TIMELINE pack (overnight plan Track 2.4) cannot run as specified on the
+  frozen harness. (a) The restart pack (16 n, 70 min, R1 none + DS none/offline/online main warm restart) is REFUSED by
+  the fin4 preflight's load check, which models a restart step as 8 waves (168 s < 252 s) while the case runs 440 waves
+  (task.sh:1919-1924): clearing it needs a tools/ preflight change. (b) No current launcher runs the open-loop timeline;
+  only logs/part2-jobs/timeline.sh.v8 does (old SHAs, old M3 rate source, 89-105 min per case): a port. Default: no tools
+  change; fig9 cites RR 9353988 for R1 offline/online (final pins, VALID); R1 none, the M3 rows and fig11 stay labeled
+  pre-final on the charts. Say "run it" to have the lead version the preflight check (new file, reviewed) on Saturday.
+- 2026-11-27 23:28 RESTART-TIMELINE (pack ready, dry run PASS, tools/final-restart/): each timeline runs 5 kills
+  (3 crash, 1 hang, 1 node) instead of the pre-registered 7 so it fits one short job (110 min). This changes a
+  pre-registered spec, so it is yours. Default until you answer: 5 kills, reported as a deviation in FINAL_NUMBERS.
+  Risks: the merged open-loop client has never run on a GPU (a 4-node interactive smoke goes first); the R1 timeline
+  at its load bound ends at 93 of 93.5 min.
+- 2026-11-27 23:55 KV-PREEMPT gate failed (9400718): 0 requests preempted in both shards (the pre-registered
+  criterion is preempted > 0), so final2 KV-PREEMPT is held. Retuning max_tokens tighter would be a new spec and a
+  new validation run: yours. Default: hold it out of Wave 3 and report only the R1 hang finding.
+- 2026-11-28 00:10 KV-PREEMPT 0-preempted cause (verified): config.yaml leaves host_cache_size unset, so KV cache
+  manager v2 sized a 14.00 GiB host tier (server.rank0.log:4668); on restore R1 rank 0's GPU quota went 15.05 ->
+  3.54 GB with 0 preempted: suspended pages spilled to the host tier. A tighter max_tokens alone still preempts
+  nothing; a GPU-quota preemption probe needs kv_cache_config.host_cache_size: 0. (Host-tier spill on restore is a
+  real behavior for DESIGN_DOC.)
+- 2026-11-28 02:05 HANGPROBE3 9404297 (held; auto-released once every wave job has started). Reading rule written before data: shard A (online EPLB) hangs and shard B (EPLB none, same KV cap and kills) does not -> points at online EPLB; both hang -> online EPLB is not the cause alone; neither hangs -> no verdict. Confirm or change before it lands.
+- 2026-11-28 04:10 DECISION (pass criterion, fixed before data; not changed): RESTART-TIMELINE 9404835's restart rule 'failed requests all client_stopped and equal to in_flight_at_kill' holds for 3 of 4 cases and misses by one in DS offline (s2/03-offline-main-restart): in_flight_at_kill=511, failed=512, all 512 client_stopped. The extra one: 4 sends after the kill (the client sends until its SIGTERM 2.1 s later) minus 3 completions after the kill; in the other cases these cancel out. Options: (a) report DS offline as failing the rule as written, numbers unchanged; (b) re-run that case (same race likely); (c) you restate the rule as failed = in_flight - completed_after + sent_after, all client_stopped (holds in all 4), recorded as a post-data change. Until you choose I report (a).
+- 2026-11-28 04:15 RESOLVED: LABEL item above: 'api-compatible' added to #22729, #22730, #22731 by the lead (REST API; the diffs to llm_args.py and the API stability references are insertions only).
+- 2026-11-28 07:10 DECISION (reporting): the R1 open-loop timeline has two same-seed runs (9404835, re-run 9406030); both have the hang window invalid (rule 5, load client lag) and 4 valid windows. Default: pool both runs' valid windows (crash n=6, node n=2, hang n=0 with the reason), source note says so. Alternative: report only the re-run (crash n=3, node n=1). No third run (supervisor 05:21).
+2026-11-28 11:10 PT HANGPROBE4 method (decided by the lead; tell me if you disagree): nsenter -t <pid> -m + cuda-gdb cannot work here.
+  Smokes 9411091/9411181 (1 node, spinning torch kernel at 100% GPU): watcher and rank share one mount namespace (nsenter is a no-op;
+  HP3's missing /proc/<pid>/ns/mnt was the rank dying mid-attach), and cuda-gdb -p reports "No CUDA kernels" in every variant
+  (direct, nsenter, all-stop, interrupt, software preemption). CUDA's user-triggered GPU coredump works (5 s, names kernel, SM, warp,
+  PC, SASS; smoke 9411254 through the watcher itself) but ends the dumped process. HANGPROBE4 9411316 (fin4s, 8 n): every node dumps
+  all its ranks at the first rank 0 iteration stall (10 s, before the 60 s hang verdict); shard B = unmodified main, max_tokens 400000,
+  l128 then l256 (pool saturates). Per-rank a2a waited rounds are already in the hang detector's "Last reports" lines.
+2026-11-28 11:10 PT KV-PREEMPT host_cache_size 0 (Wave A slot 2b): your 10:02 code-read prediction recorded before data: the restore's
+  GPU-level resize fails (suspended pages held), install replies FAILED and the deployment ends instead of preempting.
+2026-11-28 11:25 PT WAVEA2 9411358 (slot 2, 4 n, 120 min) segment c, MiniMax-M3.1-Flash main default all-to-all vs fence on ad2ed4a46f:
+  my defaults, tell me to change: (1) n = 1 ABA set (default-fence-default, before.0-l32 warm-up, before.1-l32 measured), reported not
+  judged; a 6-launch 3-pair job only if you want it. (2) main's default as built (auto), not forced sentinel: the doc's claim is about
+  the default. Caveat: with DSpark (max_draft_len 7) an l32 step carries 256 tokens/rank, above the earlier model's 217 sentinel limit,
+  so auto may pick the fence and d ~ 0, which would contradict the doc's "main's default is sentinel".
+  Figure 5 hero pair (segment a) needs new harness code (task.sh arm=off open-loop + in-case main restart): agent building fin4h +
+  HERO-SMOKE, nothing submitted yet.
+2026-11-28 11:45 PT R1.F128 / DEP32S root cause (agent audit, rank-0 iteration metrics; decide at the gate):
+  F128 (REG 9403607 s4/s5, post/pre 0.960/0.959): l128 step 43.2->46.2 ms, persistent from the first post run, fixed 128 req/rank;
+  KV quota restored (107.71 vs 107.78 GB, ~6% util, 0 preempted), affinity same, no new tactics, online EPLB rebuilt each update.
+  Main drifts the same way within one 200 s l128 run (40.8->43.1 ms); F128's after-run follows ~800 s of continuous l128 -> likely
+  sustained-load drift (clocks/thermal; no telemetry logged) = benchmark artifact, not proven. Proposed follow-up (Wave B, 4 n, ~30 min):
+  main l128 continuous 15 min + nvidia-smi dmon 1 Hz; if step climbs to ~46 ms with SM clock drop -> artifact, report F128 vs a
+  load-matched reference.
+  DEP32S: FT +0.9 ms/decode step at l32 (+4.2%) vs +0.2 ms at 16 GPUs; no stage timers in those logs. Candidate: attention-DP host
+  collectives on MnnvlDist at 32 ranks (unmeasured). Proposed (Wave B, 8 n): healthy main-then-FT l32 with TLLM_EXECUTOR_STAGE_TIMING=1
+  + one 500-iteration nsys window on rank 0 per arm. s1 after/before 0.946 = the same R1-online-only post-rejoin residual seen at 16 GPUs.
+  Harness gap (fix in the next harness version, not a cause per the F32 cells): external_join.py:228 relaunches the replacement without
+  `numactl -m 0,1` (task.sh:1881 binds the originals).
+- 2026-11-28 12:45 HERO-SMOKE 9411803 (interactive, fin4h) met every pre-registered hero criterion: both arms VALID; bins
+  cover -60..369 s (main first token at 308.8 s, so +60 s covered); pre-kill windows d=+1.37% (-153..-60 s) and -0.53%
+  (-60..0 s), both within 3%; HERO_VALID yes. It differs from HERO.json only in length (83 vs 117 loss waves, 42496 vs
+  59904 prompts). DEFAULT TAKEN: Fig 5 uses the smoke's hero_timeline (s0/hero), labelled job 9411803; HERO.json is NOT
+  submitted (saves 4 nodes x 115 min, keeps the short slot for the MLA-decode stall). Say "run HERO" to get the longer trace.
+  Note: EXTERNAL_JOIN_VERDICT outputs=FAIL there is a harness artifact (the hero case has a load timeline, no measured
+  std_bench rows: "0 measured runs"); every recovery check passed (FT rejoin commit 273 s after relaunch).
+- 2026-11-28 12:55 CORRECTION to 12:45: HERO-SMOKE is pre-registered as "checks the mechanism, not plotted" (gen.py HERO
+  block; its first pre-kill window is shorter than prereg v3's kill-480..kill-60). HERO 9412831 submitted (short, 4 n,
+  115 min); Fig 5 comes from it.
+- 2026-11-28 12:55 WAVEA2 9411358: segment b (host_cache_size 0) VALID, survived the node loss and rejoined, but
+  0 requests preempted on every rank -> the pre-registered KV-PREEMPT criterion (preempted > 0) is NOT met: the
+  host_cache_size=0 preempt path (the 11:02 P1 prediction) was not exercised; untested, not refuted. Segment c VOID by
+  its own validity rule: the "auto" arms still carried env:TRTLLM_NVLINK_ONE_SIDED_A2A_FORCE_CFT=0, which main maps to
+  the fence path (logged warning on every rank), so all 3 launches ran fence. Fence-vs-fence across launches:
+  d=+2.16%, drift -0.02% (before.1-l32 output tok/s 56267 / 57479 / 56256) -> the earlier "sentinel +2.2%" row is within
+  launch-to-launch spread. Note: every final-suite pack carries FORCE_CFT=0, so all main baselines ran fence (consistent
+  with "fence path only"). Proposed: re-run segment c with FORCE_CFT dropped from the auto arms (~40 min, 4 n) after
+  HERO or HP5 frees a slot; logged as a re-run of a VOID cell, not of a valid one.
+2026-11-28 13:40 PT  AUTO vs FENCE scope (verified nvlink_one_sided.py:232-252 @3306c2bc75, same at main :229-248):
+  the sentinel transport refuses FP8 combine and Wide-EP FT (no active-rank mask). r1-*.yaml set
+  use_low_precision_moe_combine: true -> on R1 main's auto == fence (no measurement possible; the readout
+  sentinel_logged proves it from logs). DS configs do not -> main's default on DS may be sentinel, while every
+  DS main baseline pinned fence. Proposal: P1 auto-vs-fence = DS main only (main auto vs main fence, interleaved,
+  sentinel_logged validity) + report DS FT vs main-default as well as vs main-fence; R1 row states "auto = fence
+  (FP8 combine)". Also: client_cpu validity = p95 of the client process < 50% of one core (agent default); confirm.
+2026-11-28 14:05 PT  The 13:34 bugbot/security pass (and possibly the running GPT/Grok/Gemini red-teams) reviewed the checkout's working tree = stale Nov-11 wip fc37dac9d8, not the frozen 3306c2bc75 or the PR tips. Please point the running red-teams at 3306c2bc75 (git show / a worktree such as /tmp/arusli-lead/final2). Of the 5 findings only F1 holds at 3306c2bc75 (fix queued); F2/F4a already handled, F3 N/A, F4b no issue (STATUS 14:05).
+16:40 final4 pass rules were pre-registered by the pack agent (logs/final4/README.md), e.g. healthy F1/F0 median tok/s >= 0.98
+  and TPOT p50 <= +2%; user's 0.99 F1/M0 at c128 stays a reported target. Cascade runs sequential 16->15->14->13->12->11
+  (simultaneous 4-rank crash needs a harness patch, proposals/, not applied). DEP64 FT vs main are separate jobs (indicative).
+  Object before the freeze (~17:30) if any of these should change; otherwise they stand.
+17:15 FREEZE = FT 28b978bae3 (fork wide-ep-ft/final4-pre; 3306c2bc75 + abort lock + host-exchange private stream + rejoin
+  fill order), MAIN ad2ed4a46f, build c30-c33z18kv-1d0a1a692d. W1 9416474 + DEP32 9416475 submitted (short), combined
+  test 9416476. MLA fix bbfbcb5414 OUT: its b112-kv1800 shape faults ("unspecified launch failure", exit 1, not the hang
+  code) in 2 of 4 runs (9415665 serial, 9416075 parallel); it passes the other 3 shapes. Back to agent 1a0318ea / main PR.
+  test_host_exchange_uses_private_stream fails under xdist ("invalid device ordinal": it fakes current_device=3 on a
+  1-GPU worker), passes serially -> test-only fix needed before PR H goes up (product code unaffected).
+  DEP64 parked: --segment=16 on QOS normal gave 16 nodes over 6 NVL72 blocks (9416167 refused by the domain check at
+  16:54; blocks are 18 nodes, topology/block). Needs a placement that guarantees one block; your call if worth it tonight.
+18:05 Freeze test 9416476 on 28b978bae3: 206 passed. W1 9416474 + DEP32 9416475 RUNNING.
+  MLA track (agent 1a0318ea, fork mla-decode-order-barrier-fix HEAD b28d0f1549): race fix bbfbcb5414 proven (fails on
+  main 9415453 hang; passes b1024 276k launches 9415665). BUT with the fix, b112 (KV 1700-1900) under time-slicing hits
+  an FP8-only TMEM teardown trap (Xid 13, tcgen05 dealloc guardrail, kernel.py 2545-2560) in 3 jobs; not provable on
+  unfixed code (hang comes first). Lead objection: b28d0f1549 DROPS the b112 shape from the test -> do not ship that;
+  the PR must keep b112 (xfail with the trap's reason, or fix the trap too). Decisions for you: (1) open a teardown-trap
+  track or ship the race fix with b112 marked xfail + an issue; (2) prims_ts is vendored from FlashInfer (commit used
+  SKIP=vendor-sources-check): upstream via a FlashInfer fork branch + manage.py pin.
+19:00 DEP64S BLOCKED (decision for you): harvest job DEP64-MAIN 9417647 = MAIN (ad2ed4a46f), no FT, failed at startup:
+  ranks (e.g. 23) "Can't allocate profile workspace for MoE GEMM profile" in autotuning num_tokens=8192 (max_num_tokens
+  8192, free_gpu_memory_fraction 0.8), so no world-64 tactic table. Gates + DEP64S pack are ready and dry-run clean
+  (agent 73910e8d; bench_pack.sh.v11, preflight_pack.py.v5, sbatch_clean segment gate); DEP64S refuses to run unseeded.
+  Options: (a) drop DEP64 from the MVP suite (DEP16 + DEP32S carry scaling; DEP64 -> V2/doc as untested);
+  (b) one pack_kind=harvest DEP64 main run with a smaller autotune/KV footprint (e.g. lower free_gpu_memory_fraction),
+  then DEP64S with the same config change on both arms. Lead leans (a) given the lock; not submitting anything for DEP64.
+19:35 W1 9416474 done (1:42): VALID = R1.PREFILL.kills, RD.EPLB.A2A seg k (mid-EPLB kill), all 8 P1 shards.
+  RD.EPLB.A2A seg a: shard_verdict.py.v2 says INVALID only from "unclassified readout reason" lines (the new auto/fence
+  info lines); the pre-registered validity readout sentinel_logged PASSES (auto 16/16 + 16/16 ranks sentinel, fence
+  0/16; pack-W1-9416474/sentinel_logged.txt). Per README rule (validity = sentinel_logged) I treat it VALID; say if not.
+  R1.SOAK.none: FAIL by its pre-registered rule: 10 kills fired, 9/10 rejoined, the case then hit its min= budget
+  (est 78 too short for ~7 min cycles). Report-only drift: GPU +58 MiB/cycle (flat), shm flat, node0 AnonPages
+  +789 MiB/cycle (soak_drift.txt) -> attribution agent e5b9475e (read-only). No re-run (suite locked).
+19:40 Soak drift RESOLVED as harness (agent e5b9475e): node0 growth = the loss-load benchmark client (--save-detailed,
+  runs on node0; max RSS 11.2 -> 19.6 GB, ~42 KB per completed request, steady ~2 MiB/s, no steps at kills/rejoins).
+  All 16 rank processes flat (rank 0 94.0 -> 94.1 GB RssAnon); other nodes flat. Unexplained residual ~55 MiB/cycle
+  (server/authority/sampler, unsampled) -> report as bound, not a claim. Harness fix for later: sample per-process
+  RssAnon of trtllm-serve/authority/client and subtract the client. Soak lifecycle processes_gone FAIL (2 procs left on
+  node0) came after the case-timeout SIGINT path; noted, not investigated.
+19:45 CASCADE 9417607 (54 min) VALID: sequential 16->15->14->13->12->11 cascade (R1.C.cascade). DEP32S 9417719 running.
+19:55 USER GO-AHEAD (3-family audit): DEP64 DROPPED from MVP (disclose as untested/V2 in DESIGN_DOC: main's MoE GEMM
+  autotuner cannot allocate its profile workspace at EP64 num_tokens=8192). DEP32S 9417719 finishes. One closing pack
+  f4-VERIFY-28B on 28b978bae3 (5 x 4n: R1/DS online token identity + node loss + rejoin; R1 online + DS none hook-free
+  P1; R1 none 10-cycle soak with full budget) -> agent building + dry run. Then HARD STOP GPU benchmarking -> aggregate,
+  figures, DESIGN_DOC polish.
+19:58 VERIFY-28B split (user tip): S0-S3 = VERIFY28B short (16 n); S4 soak = SOAK28B own 4-node job on normal QOS, hold 60 s kept (same condition as W1's soak). Apply when agent b175af31 returns.
+20:25 Correction: W1's 8 P1 shards are INVALID (client_cpu FAIL); I had reported them VALID because shard_verdict v5 did not fold client_cpu in. Fixed going forward (new verdict version). B1 9419270 cancelled. DEP32S healthy l128 arms likely client-bound too; its node-loss/rejoin timing stays usable.
+20:45 Overnight plan findings (agent 6e808c42) + defaults I am taking unless you say otherwise:
+ (1) nsys has 0/4 valid captures at l128 on the FT launch path (9371789/9372454/9372531/9372957: nsys stop kills peers / empty windows). Default: attribution = torch.profiler GPU window + TLLM_EXECUTOR_STAGE_TIMING (ftcost-v3 method, 7/7 valid in 9413184). P2a submitted as ftcost-v4 9419684 on 28b978bae3 (short, 4n). Say if you want another nsys attempt.
+ (2) P3b "post-MLA KV-reuse re-verify" is impossible on 28b978bae3: the MLA fix is NOT in the freeze. Default: do not run; cite HANGPROBE7 (main hangs without FT/failure) as a main bug in DESIGN_DOC.
+ (3) P3a in-flight GSM8K needs a client change (loss fired mid-pass). Proposed pre-registered rule: valid if >=32 requests in flight at each kill; pass if no malformed answer among them, CORRECTNESS_VERDICT passes, and in-flight paired losses-wins <= max(3, 5% of n). Requests failed by the loss are counted (not retried). Confirm or change before the data.
+ (4) P2b DEP32 attribution threshold: claim a stage only if its delta > main-vs-main delta; named parts must sum to +0.9 ms within +-0.2 ms.
+ (5) DEP32 l128 healthy needs ~4096 in-flight: K=4 client procs insufficient (lag p50 229-300 ms); sizing K for DEP32 with the sharding agent.
+21:10 VERIFY28B-A 9419232 done. New gsm_check v4q (FT-only P2-P1/P3-P1, the pre-registered rule; reproduces GSM3 R1 pooled PASS and GSM-S DS PASS exactly). Both shards VALID, 0 BAD, means ~0, but FAIL the -0.5 pp lower bound: one shard x 8 passes is underpowered (half-width ~0.45 pp R1, ~0.62 pp DS).
+   R1: P2-P1 +0.095 (L -0.356), P3-P1 -0.161 (L -0.607). DS: P2-P1 -0.104 (L -0.728), P3-P1 +0.019 (L -0.616).
+   Options (yours; criteria unchanged): (a) report as FAIL-underpowered, cite final2/3 pooled PASSes as the correctness evidence; (b) pool with GSM-S (3306c2bc75; Python-only delta to 28b978bae3) - cross-SHA; (c) one more same-SHA shard per model to pool (selective re-run risk: only if you pre-commit to pooling regardless of outcome). Default: (a).
+   INFLIGHT 9419977 (P3a, running since 20:58): its CORRECTNESS_VERDICT at K=3 is noise. Proposed amendment (recorded before any data, README INFLIGHT): report it, judge only no-BAD + per-kill in-flight losses-wins. Default until you answer: the original rule stands.
+21:20 ACTION FOR YOU: soak B2 9419271 never ran (launcher refused at 29 s: Slurm put its 4 nodes in 2 NVLink domains; --segment=4 without --contiguous). You asked to keep the soak; Auto-review blocked my resubmit. To resubmit (same pack, +--contiguous): cd /lustre/fs1/portfolios/coreai/projects/coreai_comparch_trtllm/users/arusli/src/TensorRT-LLM; bash -c "$(cat /lustre/fs1/portfolios/coreai/projects/coreai_comparch_trtllm/users/arusli/src/TensorRT-LLM/.wideep-ft-runs/claude/logs/final4/submit-VERIFY28B-B2r.txt)"
+23:15 INFLIGHT DS (9421195): 2 of 3 windows valid and clean (128 in-flight requests graded, 0 errors, 0 malformed); w2 INVALID because the kill hook missed rank 14, which FT had evicted as hung (main MSA prefill stall >60 s) and rejoined in w0. Default: report DS as 2/3 valid windows + the unplanned-hang recovery; no third DS run (short queue full until ~05:30). Say if you want the DS shard re-run anyway (4 n, 90 min).
+23:50 SOAK (9420812, R1 none, 10 cycles): VALID, 10/10 back at N, clean shutdown, but product pass FAILS by the pre-registered DRIFT_FLAG: node-0 host AnonPages +745 MiB/cycle (confirms W1's +789; node 0 runs the server frontend and the client, so it may not be the server) and 4 GPUs at +81..+133 MiB/cycle over cycles 2-10 (> 64), while the max GPU use falls over the run. Criteria unchanged. Default: report FAIL with the numbers; optional follow-up = a per-process RSS/torch-memory probe on node 0 (one 4-node normal job, ~1.5 h) to attribute it - yours to approve.
+00:30 P1S client rule: P1S-A2A 9421583 is INVALID only because the pre-registered rule (README :399, "each heartbeat file's lag p95 < 10 ms") also covers warmup-l32 parts (20-43 ms); every measured run is <= 3 ms at 9% CPU. Options (yours): (a) keep the rule, P1S-A2A void and any P1S shard failing the same way void; (b) amend to measured runs only (warmup output is discarded), applied to all P1S packs alike, disclosed as a post-data amendment. Default until you answer: (a).
+00:30 KVREUSE 9421584: INVALID on all 3 arms before any kill: rank 1 hangs in main's MLA decode split_kv kernel (the known MLA race; fix not in 28b978bae3), not a new block-reuse fault. Options: (a) report KV-reuse node loss as untested, blocked by the main MLA race (doc disclosure); (b) rerun on 28b978bae3 + the MLA fix (a freeze change, a new install, ~1.3 h normal 4n). Default: (a).
+00:35 SOAK update: drift attributed (your analysis, verified): +729 of +745 MiB/cycle is the benchmark client's RSS; GPU flags come from a cycle-2 dip (all 4 end lower than cycles 1 and 3). The 1.5 h probe option is withdrawn. Report: the rule raised DRIFT_FLAG, attributed after the data to the client; server drift ~16 MiB/cycle.
+00:40 P1S client rule, more evidence (decision still yours, default (a) keep): P1S-1 9421578 both shards (R1 none s0, R1 offline s0) INVALID only on warmup-l128 part heartbeats (12-40 ms on 3 of 10 arms); every measured run's lag p95 <= 3 ms, CPU p95 33-36% (< 50%). With P1S-A2A that is 3 of 3 shards voided by warmup files only, 0 measured runs over the limit. Under (b) (measured runs only, disclosed as a post-data amendment) the measured FT/main (companion's readout): R1 none l4 -1.70%, l128 -1.62% (FT-off -0.53%); R1 offline l4 -0.84%, l128 -1.97% (FT-off -1.34%); each mode needs P1S-2's shard too (2 valid shards per mode).
+00:50 PR #22676: build 72973 16297 passed / 0 failed, UNSTABLE only for the missing "ci: full pre-merge approved multi-GPU" label (as #22600/#22674/#22675): label to be added by you or a maintainer.
+00:50 DOC: v4-draft Table A.2 row (line 543) reports P1S-A2A +0.10% as a result; by the standing rule that shard is INVALID (warmup lag) until you decide the warmup amendment. The row should say "pending the warmup-rule decision" (same for any P1S-1..4 numbers).
+01:50 P1S warmup decision is now load-bearing: under the rule as written, the R1 none/offline/online modes each have < 2 valid shards, so they are 'incomplete' (README :431); only with (b) (measured runs only) do they reach n=2. Every void shard failed on warmup files only (0 measured heartbeats > 10 ms across all P1S shards). Pooled n=2 R1 numbers in the doc must cite the decision.
+01:55 PR #22729 (E, cd55377fcf, build 72975): 167974 passed / 0 failed; UNSTABLE only for the missing multi-GPU label (as #22676): label needed from you or a maintainer.
+02:35 MTPR 9421580: MTPR_RESULT incomplete (0 of 2 valid shards) by the rule as written, for two reasons: (1) the same warmup-only heartbeat lag (warmup-l32 parts 18-42 ms; measured <= 2 ms); (2) a harness defect: shard_verdict.py.v6 requires TLLM_SPEC_DECODE_FORCE_NUM_ACCEPTED_TOKENS=1 on every MTP performance case, so an mtp_force=0 (real-acceptance) case fails by construction; neither the dry run nor preflight caught it (my miss). Informational readout (--skip-validity, readout_mtpr-skipvalidity.txt; n=4 pairs, 2 shards): AL l32 -0.038% [-0.243, +0.168], l128 +0.007% [-0.067, +0.082] (FT does not change real MTP acceptance); tok/s l32 -1.17% [-1.97, -0.36], l128 -0.70% [-3.74, +2.35]. Options: (a) report as incomplete plus the informational numbers labelled as such; (b) take the warmup amendment and treat the force-env check as not applicable to mtp_force=0 cases (a harness fix, disclosed), which makes both shards valid. Default (a).
+03:25 P1S final (logs/final4/readout_p1s-final.txt): DS none PASS under the rule as written. R1 none/offline/online: incomplete as written (1 valid shard each), PASS on every rule if you take the warmup amendment (b). So the amendment decides R1's P1 verdict, not its direction.
+03:30 PR #22731 (G, d93f07bc00, build 72984): 143307 passed / 0 failed; UNSTABLE only for the missing multi-GPU label. Label needed (as #22676, #22729). #22730 (F) CI still running.
+03:40 Blind red-team (data) results, verified by me:
+ - KVREUSE CORRECTION: my 00:30 note was wrong for 2 of 3 arms. Arm 01: MLA hang before any kill. Arms 02/03: node loss COMMITTED (gens 4/3), survivors resumed with 32 interrupted requests by recompute, then the MLA split_kv race hung a rank (6 / 1) during the rejoin window. Per the pre-registered rule: 3/3 FAIL(stall), all classified main MLA race; loss + recompute under KV reuse survived twice; rejoin under reuse untested beyond the race. kv_preempted FAIL 3 and client 108% CPU to disclose.
+ - OLH: the readout's pre-registered same-seed re-run rule fired for s0 (rerun_same_seeds True); submitted as OLHR 9426291 (4n normal, ~80 min).
+ - P1S: under the warmup amendment, R1 offline (F0 spread 9.4%) and R1 none (2.6%) at l128 are "within noise" by README:439, not plain PASS. Some client pids were not CPU-judged (short samples); lag covered all.
+ - MTPR: l32 tok/s -1.17% [-1.97,-0.36] and TPOT +1.66% excludes 0; report it, not only AL. The force-env check is in readout_std_bench_v4h4.py:230-244.
+ - Soak: product verdict FAIL as written (DRIFT_FLAG), attribution post-hoc.
+05:00 CLEANUP ready for you: 'bash tools/cleanup.sh' (dry run: 391 items, 5.4 GB, 0 keep conflicts, 0 jobs running); run with --apply when the doc and PRs are final. No GPU work running or planned.

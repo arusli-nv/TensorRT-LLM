@@ -1,0 +1,10 @@
+MTPR_PAIR s0 pair=1 load=l32 AL main=1.9456 FT=1.9480 +0.123% tok/s main=47344.7060 FT=46903.4281 -0.932% TPOT_p50 main=9.7416 FT=9.8589 +1.204%
+MTPR_PAIR s0 pair=1 load=l128 AL main=1.9450 FT=1.9465 +0.077% tok/s main=72281.9550 FT=73166.4658 +1.224% TPOT_p50 main=26.2485 FT=25.7590 -1.865%
+MTPR_PAIR s0 pair=2 load=l32 AL main=1.9489 FT=1.9454 -0.181% tok/s main=47724.7710 FT=47175.2587 -1.151% TPOT_p50 main=9.6259 FT=9.7838 +1.641%
+MTPR_PAIR s0 pair=2 load=l128 AL main=1.9471 FT=1.9469 -0.015% tok/s main=73587.1357 FT=73814.7566 +0.309% TPOT_p50 main=25.8003 FT=25.5991 -0.780%
+MTPR_PAIR s1 pair=1 load=l32 AL main=1.9461 FT=1.9443 -0.089% tok/s main=46908.1897 FT=46028.3907 -1.876% TPOT_p50 main=9.8065 FT=9.9617 +1.583%
+MTPR_PAIR s1 pair=1 load=l128 AL main=1.9473 FT=1.9468 -0.023% tok/s main=75771.0003 FT=74889.5117 -1.163% TPOT_p50 main=24.8794 FT=25.1539 +1.103%
+MTPR_PAIR s1 pair=2 load=l32 AL main=1.9457 FT=1.9456 -0.004% tok/s main=47094.4580 FT=46759.7639 -0.711% TPOT_p50 main=9.7552 FT=9.9723 +2.226%
+MTPR_PAIR s1 pair=2 load=l128 AL main=1.9463 FT=1.9461 -0.010% tok/s main=75070.7334 FT=72696.9337 -3.162% TPOT_p50 main=25.0140 FT=25.9699 +3.821%
+MTPR_PAIRED load=l32 FT vs main, per pair 100 x (FT - main) / main, mean [95% t CI] n=4 pairs from shards ['s0', 's1']: AL -0.038% [-0.243, +0.168]; tok/s -1.167% [-1.971, -0.364]; TPOT_p50 +1.663% [+0.992, +2.334] (reported, not judged)
+MTPR_PAIRED load=l128 FT vs main, per pair 100 x (FT - main) / main, mean [95% t CI] n=4 pairs from shards ['s0', 's1']: AL +0.007% [-0.067, +0.082]; tok/s -0.698% [-3.744, +2.348]; TPOT_p50 +0.570% [-3.392, +4.532] (reported, not judged)

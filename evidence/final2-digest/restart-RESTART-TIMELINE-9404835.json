@@ -1,0 +1,86 @@
+[
+ {
+  "case": "/lustre/fs1/portfolios/coreai/projects/coreai_comparch_trtllm/users/arusli/src/TensorRT-LLM/.wideep-ft-runs/claude/logs/pack-RESTART-TIMELINE-9404835/s2/g0/01-none-main-restart",
+  "job": "9404835",
+  "mode": "none",
+  "relaunch": "/lustre/fs1/portfolios/coreai/projects/coreai_comparch_trtllm/users/arusli/src/TensorRT-LLM/.wideep-ft-runs/claude/logs/pack-RESTART-TIMELINE-9404835/s2/g0/02-none-main-restart-relaunch",
+  "t0": 1795864189.430811,
+  "exit_s": 16.345115900039673,
+  "ended": true,
+  "first_token_s": 393.9163587093353,
+  "down_s": 410.261474609375,
+  "harness_gap_s": 18.365716695785522,
+  "failed_inflight": null,
+  "phases": {
+   "executor_creation/model": 34.369,
+   "executor_creation/profiling_executor_creation": 191.418,
+   "executor_creation/final_executor_creation": 104.053,
+   "executor_creation/executor_start_worker": 0.002,
+   "worker_submit_to_ready/worker_initialization_wait": 347.467
+  },
+  "problems": []
+ },
+ {
+  "case": "/lustre/fs1/portfolios/coreai/projects/coreai_comparch_trtllm/users/arusli/src/TensorRT-LLM/.wideep-ft-runs/claude/logs/pack-RESTART-TIMELINE-9404835/s2/g0/03-offline-main-restart",
+  "job": "9404835",
+  "mode": "offline",
+  "relaunch": "/lustre/fs1/portfolios/coreai/projects/coreai_comparch_trtllm/users/arusli/src/TensorRT-LLM/.wideep-ft-runs/claude/logs/pack-RESTART-TIMELINE-9404835/s2/g0/04-offline-main-restart-relaunch",
+  "t0": 1795865544.808835,
+  "exit_s": 15.222126245498657,
+  "ended": true,
+  "first_token_s": 383.64590191841125,
+  "down_s": 398.8680281639099,
+  "harness_gap_s": 21.087592124938965,
+  "failed_inflight": null,
+  "phases": {
+   "executor_creation/model": 52.194,
+   "executor_creation/profiling_executor_creation": 156.42,
+   "executor_creation/final_executor_creation": 112.068,
+   "executor_creation/executor_start_worker": 0.002,
+   "worker_submit_to_ready/worker_initialization_wait": 337.346
+  },
+  "problems": []
+ },
+ {
+  "case": "/lustre/fs1/portfolios/coreai/projects/coreai_comparch_trtllm/users/arusli/src/TensorRT-LLM/.wideep-ft-runs/claude/logs/pack-RESTART-TIMELINE-9404835/s3/g0/01-online-main-restart",
+  "job": "9404835",
+  "mode": "online",
+  "relaunch": "/lustre/fs1/portfolios/coreai/projects/coreai_comparch_trtllm/users/arusli/src/TensorRT-LLM/.wideep-ft-runs/claude/logs/pack-RESTART-TIMELINE-9404835/s3/g0/02-online-main-restart-relaunch",
+  "t0": 1795864250.741253,
+  "exit_s": 19.133493185043335,
+  "ended": true,
+  "first_token_s": 447.74351620674133,
+  "down_s": 466.87700939178467,
+  "harness_gap_s": 17.801273584365845,
+  "failed_inflight": null,
+  "phases": {
+   "executor_creation/model": 103.058,
+   "executor_creation/profiling_executor_creation": 167.603,
+   "executor_creation/final_executor_creation": 111.99,
+   "executor_creation/executor_start_worker": 0.002,
+   "worker_submit_to_ready/worker_initialization_wait": 402.606
+  },
+  "problems": []
+ },
+ {
+  "case": "/lustre/fs1/portfolios/coreai/projects/coreai_comparch_trtllm/users/arusli/src/TensorRT-LLM/.wideep-ft-runs/claude/logs/pack-RESTART-TIMELINE-9404835/s3/g0/03-none-main-restart",
+  "job": "9404835",
+  "mode": "none",
+  "relaunch": "/lustre/fs1/portfolios/coreai/projects/coreai_comparch_trtllm/users/arusli/src/TensorRT-LLM/.wideep-ft-runs/claude/logs/pack-RESTART-TIMELINE-9404835/s3/g0/04-none-main-restart-relaunch",
+  "t0": 1795865611.938199,
+  "exit_s": 16.308075189590454,
+  "ended": true,
+  "first_token_s": 305.88827252388,
+  "down_s": 322.19634771347046,
+  "harness_gap_s": 17.62097477912903,
+  "failed_inflight": null,
+  "phases": {
+   "executor_creation/model": 85.818,
+   "executor_creation/profiling_executor_creation": 81.627,
+   "executor_creation/final_executor_creation": 71.419,
+   "executor_creation/executor_start_worker": 0.002,
+   "worker_submit_to_ready/worker_initialization_wait": 257.245
+  },
+  "problems": []
+ }
+]
