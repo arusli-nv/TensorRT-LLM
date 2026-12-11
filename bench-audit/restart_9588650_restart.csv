@@ -1,0 +1,5 @@
+phase,seconds,source
+Relaunch,48.2,logs/opt2-restart-cache-9588650/r1/steps.jsonl:3; logs/opt2-restart-cache-9588650/r1/03_local/server.rank0.log:978 executor_creation
+Load weights,76.8,logs/opt2-restart-cache-9588650/r1/steps.jsonl:3; logs/opt2-restart-cache-9588650/r1/03_local/server.rank0.log:978 executor_creation
+Size KV cache and capture graphs,112.0,logs/opt2-restart-cache-9588650/r1/steps.jsonl:3; logs/opt2-restart-cache-9588650/r1/03_local/server.rank0.log:978 executor_creation
+total,237.0,logs/opt2-restart-cache-9588650/r1/steps.jsonl:3; logs/opt2-restart-cache-9588650/r1/03_local/server.rank0.log:978 executor_creation

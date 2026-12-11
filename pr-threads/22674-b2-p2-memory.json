@@ -1,0 +1,212 @@
+[
+ {
+  "id": "PRRT_kwDOKH5No86_Bjys",
+  "sev": "P2",
+  "path": "cpp/tensorrt_llm/runtime/moeLoadBalancer/hostAccessibleDeviceAllocator.cpp",
+  "line": 387,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270619",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s3r1-3 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `hardening` \u00b7 **Confidence:** `speculative`\n\n### memcpyToDeviceAddress non-GDR path memcpy to device address is only valid for managed/NUMA memory and is unchecked\n\nSpeculative \u2014 needs a traced edge or stronger evidence before treating as a bug.\n\nWhen mGdrHandle is null the function memcpy()s straight to devDst without verifying the address is a recorded host-accessible allocation, unlike the GDR path that checks. Uninitialised allocator (mGdrHandle null before init) or a plain device pointer would segfault. Also copy across allocations in the GDR path relies on adjacency by upper_bound and gives a generic error for a hole mid-copy after partial copy was already performed (partial write, no rollback).\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bjxf",
+  "sev": "P2",
+  "path": "cpp/tensorrt_llm/runtime/moeLoadBalancer/hostAccessibleDeviceAllocator.cpp",
+  "line": 392,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270500",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s3r1-1 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `latent_bug` \u00b7 **Confidence:** `plausible_hardening`\n\n### Descriptors from mapDeviceMemory can be passed to free(), which treats them as gdrCudaMalloc allocations and records a native release never recorded\n\nPlausible hardening, not a proven bug.\n\nmapDeviceMemory records the range in mDeviceAllocations with a non-null memDesc whose gdrDeviceMem is nullptr. HostAccessibleDeviceAllocator::free(ptr) for such a pointer takes the memDesc branch, calls gdrcopy::gdrCudaFree (which does cudaFree(gdrDeviceMem) on nullptr and deletes the descriptor), and calls recordNativeRelease with the kEplbDevice label though mapDeviceMemory never called recordNativeAllocation. Ledger goes negative / double accounting. Also unmapDeviceMemory would later log an error. Suggest free() to reject or special-case gdrDeviceMem == nullptr descriptors.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bjyq",
+  "sev": "P2",
+  "path": "cpp/tensorrt_llm/runtime/moeLoadBalancer/hostAccessibleDeviceAllocator.cpp",
+  "line": 428,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270612",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s3r1-2 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `hardening` \u00b7 **Confidence:** `speculative`\n\n### mapDeviceMemory silently overwrites existing allocation entries for overlapping/duplicate devPtr\n\nSpeculative \u2014 needs a traced edge or stronger evidence before treating as a bug.\n\nrecordAllocation does mDeviceAllocations[devPtr] = ... without checking existing entries. Mapping the same devPtr twice leaks the first pin/mapping and its descriptor (the unique_ptr released). Overlapping ranges with other recorded allocations make getAllocationInfoFromDevPtr (upper_bound lookup) return the wrong entry. No check that the range does not overlap.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bjyv",
+  "sev": "P2",
+  "path": "cpp/tensorrt_llm/runtime/moeLoadBalancer/hostAccessibleDeviceAllocator.cpp",
+  "line": 433,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270622",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s3r1-4 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `hardening` \u00b7 **Confidence:** `speculative`\n\n### unmapDeviceMemory dereferences mGdrHandle without null check and uses a possibly stale memDesc if unmap races with lookups\n\nSpeculative \u2014 needs a traced edge or stronger evidence before treating as a bug.\n\nunmapDeviceMemory is noexcept and calls gdrcopy::unmap/unpin with mGdrHandle without checking it is non-null (mapDeviceMemory checks, unmap does not). If called after the allocator shutdown (handle closed/null), behavior is undefined. Also TLLM_LOG_ERROR in noexcept is fine but gdrcopy calls may throw (TLLM checks) which would std::terminate. Also host pointers previously returned by getHostPtr are invalidated without synchronization with in-flight readers (lock released before unmap).\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bjyz",
+  "sev": "P2",
+  "path": "cpp/tensorrt_llm/runtime/moeLoadBalancer/moeLoadBalancer.cpp",
+  "line": 587,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270628",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s4r1-6 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `hardening` \u00b7 **Confidence:** `speculative`\n\n### waitCpuStage abandonment disables updates but mid-iteration update state for earlier layers and mUpdateWeightsDone is not reconciled\n\nSpeculative \u2014 needs a traced edge or stronger evidence before treating as a bug.\n\nOn abort waitCpuStage only clears mUpdateWeightsEnabled. waitLastUpdateDone later skips waiting when mUpdateWeightsEnabled is false, but startCpuNewIter may have already set mUpdateWeightsDone=false for this layer; stale state relies on the next startCpuNewIter to reset. Also resetAfterAbandon unconditionally sets kCPU owner bit even for a layer that was never handed to the GPU, and zeroes expertLoadFactor, discarding accumulated statistics for all layers rather than just aborted ones.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bjy7",
+  "sev": "P2",
+  "path": "cpp/tensorrt_llm/runtime/moeLoadBalancer/moeLoadBalancer.cpp",
+  "line": 728,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270641",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s4r1-7 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `hardening` \u00b7 **Confidence:** `plausible_hardening`\n\n### installPlacement can partially apply across layers and mutates mUnusableSlots before reconfigureMaskOnly may throw\n\nPlausible hardening, not a proven bug.\n\ninstallPlacement edits mUnusableSlots and oldRankExpertIds, then calls reconfigureMaskOnly which runs checks and CUDA calls. restorePlacement validates all layers first, but any failure after the first layer's install (CUDA error, check) leaves earlier layers installed and later ones not, while mDeadRankMask is not updated. Also a slot marked usable (non-empty) flips mUnusableSlots to 0 regardless of whether backing memory exists for it.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bjy_",
+  "sev": "P2",
+  "path": "cpp/tensorrt_llm/runtime/moeLoadBalancer/moeLoadBalancer.cpp",
+  "line": 1087,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270646",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s4r1-9 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `hardening` \u00b7 **Confidence:** `speculative`\n\n### updateWeights silently skips newExpertId == -1 for a usable local slot\n\nSpeculative \u2014 needs a traced edge or stronger evidence before treating as a bug.\n\nThe skip 'oldExpertId == newExpertId || newExpertId == -1' hides a case where a usable slot ends with no expert (e.g. dead-rank or mask bookkeeping bug) rather than asserting it. Also oldExpertId == -1 with newExpertId >= 0 (a previously empty slot now filled) copies into a slot that may be unbacked; only the unusable mask prevents it.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_BjxN",
+  "sev": "P2",
+  "path": "cpp/tensorrt_llm/runtime/moeLoadBalancer/moeLoadBalancer.cpp",
+  "line": 1370,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270478",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-lifecycle-2 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `hardening` \u00b7 **Confidence:** `plausible_hardening`\n\n### abandonIterations leaves mAbandoning set if it throws, so later waitCpuStage calls never wait\n\nPlausible hardening, not a proven bug.\n\nabandonIterations sets mAbandoning=true, then runs waitLastUpdateDone, resetAfterAbandon and generateUpdatePlan (all with TLLM checks that can throw) before storing false. There is no scope guard. If anything throws in between, mAbandoning stays true and every later SingleLayerMoeLoadBalancer::waitCpuStage returns false immediately, which disables weight updates (mUpdateWeightsEnabled=false) without waiting for the GPU stage. mUpdatesEndedIterId is also not advanced, so restorePlacement/checkSlotsWritable keep refusing. Use an RAII guard to clear the flag.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_BjzK",
+  "sev": "P2",
+  "path": "cpp/tensorrt_llm/runtime/moeLoadBalancer/moeLoadBalancer.h",
+  "line": 153,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270668",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s5r1-5 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `hardening` \u00b7 **Confidence:** `plausible_hardening`\n\n### getOldRankExpertIds returns a copy and is documented as unsafe during an update, no enforcement\n\nPlausible hardening, not a proven bug.\n\nThe comment says not safe to read while an update runs, but nothing enforces it (no lock, no check). The expert restore reads it between iterations. A caller that violates this reads a vector that copyPlacementInfoToGpu swaps on the update thread, which is a data race on std::vector. getUnusableLocalSlots is declared safe in contrast.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_BjzD",
+  "sev": "P2",
+  "path": "cpp/tensorrt_llm/runtime/moeLoadBalancer/moeLoadBalancer.h",
+  "line": 240,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270656",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s5r1-3 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `hardening` \u00b7 **Confidence:** `plausible_hardening`\n\n### mUnusableSlots is never cleared after install and can be all zeros, and stale flags for dead ranks persist\n\nPlausible hardening, not a proven bug.\n\ninstallPlacement resizes mUnusableSlots but never clears it, and skips dead-rank slots so their stale flags stay. The comment documents the all-zero case, but doRelication and doPlacement receive a non-null mask that has no 1 bits. This is harmless if the callee treats zeros as usable, but it is an extra consistency burden. Dead-rank flags retained from an earlier install are also ignored only because the dead mask is applied.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bjx9",
+  "sev": "P2",
+  "path": "cpp/tensorrt_llm/runtime/moeLoadBalancer/moeLoadBalancer.h",
+  "line": 364,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270545",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s5r1-2 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `latent_bug` \u00b7 **Confidence:** `speculative`\n\n### abandonIterations holds mWorkerThreadMutex across cudaDeviceSynchronize-free wait but restorePlacement holds it across cudaDeviceSynchronize and layer waits\n\nSpeculative \u2014 needs a traced edge or stronger evidence before treating as a bug.\n\nrestorePlacement takes mWorkerThreadMutex for its whole body, including waitLastUpdateDone and cudaDeviceSynchronize. The worker thread and any startIter/endIter that take this mutex block for the duration. If a device sync stalls because of a dead peer (NVLink one-sided kernels), other threads that need the mutex, such as stop or startIter, hang as well.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bjzk",
+  "sev": "P2",
+  "path": "cpp/tensorrt_llm/runtime/moeLoadBalancer/unbackedSlotMemory.cpp",
+  "line": 68,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270710",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s6r1-12 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `hardening` \u00b7 **Confidence:** `plausible_hardening`\n\n### SlotMemoryCreator::release skips ledger bookkeeping if the release throws; scratch is not recorded in the ledger\n\nPlausible hardening, not a proven bug.\n\nrelease() calls LocalCreator::release (which throws on cuMemRelease failure via TLLM_CU_CHECK_FREE_RESOURCE) before recordNativeRelease, so a failure leaves the EPLB ledger permanently high. LocalCreator's own MemoryCounters deallocate is skipped too in that path (pre-existing). The shared Scratch is counted in MemoryCounters (kGPU) but not in the native ledger kEplbDevice, which makes the two accounting systems disagree (the test comment documents this).\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_BjyA",
+  "sev": "P2",
+  "path": "cpp/tensorrt_llm/runtime/moeLoadBalancer/unbackedSlotMemory.cpp",
+  "line": 122,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270550",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s6r1-7 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `latent_bug` \u00b7 **Confidence:** `speculative`\n\n### cuMemUnmap over a range built from many separate cuMemMap calls\n\nSpeculative \u2014 needs a traced edge or stronger evidence before treating as a bug.\n\nRepeatedMappingConfigurator maps the scratch handle once per granule with separate cuMemMap calls, but then unmaps the whole range in a single cuMemUnmap(mAddress, mSize) (both in the setup failure path with offset and in teardown). The CUDA docs say the unmapped range must be the entire contiguous range that was mapped, and the mapping must not be subsetted. Whether one call can span several cuMemMap mappings is driver-dependent. If a driver rejects it, teardown throws via TLLM_CU_CHECK_FREE_RESOURCE and the ranges stay mapped. The setup-failure path ignores the result silently.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_BjzU",
+  "sev": "P2",
+  "path": "cpp/tensorrt_llm/runtime/moeLoadBalancer/unbackedSlotMemory.cpp",
+  "line": 122,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270686",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s6r1-8 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `hardening` \u00b7 **Confidence:** `speculative`\n\n### Scratch mapping costs one cuMemMap per granule, so setup and remap cost scales with piece size\n\nSpeculative \u2014 needs a traced edge or stronger evidence before treating as a bug.\n\nAn unbacked piece of N chunks takes N cuMemMap calls, and unbacking a large slot (tens of MB per expert slot times many layers) runs thousands of driver calls under the global mutex plus a device sync. It also keeps up to N driver mappings of one physical allocation alive. Direction: measure; batch by mapping a larger scratch if memory permits.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_BjzX",
+  "sev": "P2",
+  "path": "cpp/tensorrt_llm/runtime/moeLoadBalancer/unbackedSlotMemory.cpp",
+  "line": 267,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270692",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s6r1-10 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `hardening` \u00b7 **Confidence:** `plausible_hardening`\n\n### plan() fixes mDevice as a side effect, including from the savesMemory() query; later calls on another device throw\n\nPlausible hardening, not a proven bug.\n\nsavesMemory() is a pure query but calls plan(), which sets mDevice and mGranularity from whatever device is current. A probe from a different device (before the real allocation, or in a process that later uses another device) pins the singleton to the wrong device, and every later allocate() throws 'serves one device per process'. Also setBacked with an empty ranges vector on a fresh instance throws a confusing device-mismatch error (mDevice == -1).\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_BjyF",
+  "sev": "P2",
+  "path": "cpp/tensorrt_llm/runtime/moeLoadBalancer/unbackedSlotMemory.cpp",
+  "line": 279,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270556",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s6r1-9 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `latent_bug` \u00b7 **Confidence:** `speculative`\n\n### Granularity is computed once without the RDMA flag but used for host accessible allocations\n\nSpeculative \u2014 needs a traced edge or stronger evidence before treating as a bug.\n\nplan() gets mGranularity from slotMemoryProp(device) with hostAccessible=false. Host accessible chunks are created with gpuDirectRDMACapable=1, whose minimum granularity can differ (or cuMemCreate can reject sizes that are not a multiple of it). mGranularity is cached in the singleton, so the later hostAccessible=true property is never checked. Also GDRCopy pins need 64 KiB alignment (mapDeviceMemory check), which only holds if granularity is a multiple of it.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bjze",
+  "sev": "P2",
+  "path": "cpp/tensorrt_llm/runtime/moeLoadBalancer/unbackedSlotMemory.cpp",
+  "line": 283,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270702",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s6r1-11 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `hardening` \u00b7 **Confidence:** `plausible_hardening`\n\n### No overflow or divisibility checks: slotBytes * slots can overflow, and the op passes byteSize / slotCount\n\nPlausible hardening, not a proven bug.\n\nplan() multiplies slotBytes * slots unchecked. moeUnbackedSlotTensor passes byteSize / slotCount, which silently truncates if the tensor's total bytes are not a multiple of slotCount (e.g. sizes[0] != the real slot dimension). The layout would then be smaller than the tensor and the tail bytes lie beyond the reservation.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bjzo",
+  "sev": "P2",
+  "path": "cpp/tensorrt_llm/runtime/moeLoadBalancer/unbackedSlotMemory.cpp",
+  "line": 379,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270717",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s6r1-13 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `hardening` \u00b7 **Confidence:** `speculative`\n\n### mAllocations.emplace is outside the try block; also chunk destructors that fail in non-MATERIALIZED states can terminate\n\nSpeculative \u2014 needs a traced edge or stronger evidence before treating as a bug.\n\nIf emplace throws (bad_alloc), mapped chunks are only released by Allocation's destructor via CUDAVirtualMemoryChunk::~(), where _release(true) can throw out of an implicitly noexcept destructor and call std::terminate. Likewise releaseChunks() skips chunks whose status is not MATERIALIZED, so an ERRORED chunk with a nonzero handle is released by the destructor in free()'s erase(), which may also throw inside a noexcept function (std::terminate).\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_BjzO",
+  "sev": "P2",
+  "path": "cpp/tensorrt_llm/runtime/moeLoadBalancer/unbackedSlotMemory.cpp",
+  "line": 402,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270675",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s6r1-5 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `hardening` \u00b7 **Confidence:** `plausible_hardening`\n\n### Sync failure in free() leaks the allocation permanently, including on sticky CUDA errors or at shutdown\n\nPlausible hardening, not a proven bug.\n\nIf cudaDeviceSynchronize returns any error (a sticky error from an earlier kernel, or CUDA teardown at process exit), the allocation stays in mAllocations. Nothing retries, and MemoryCounters and the native-memory ledger keep counting the bytes. Static destruction of tensors at exit then logs an error for each leaked tensor. Direction: distinguish capture-related errors (retryable or deferred) from fatal ones, and release the VA anyway on fatal errors.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_BjzQ",
+  "sev": "P2",
+  "path": "cpp/tensorrt_llm/runtime/moeLoadBalancer/unbackedSlotMemory.cpp",
+  "line": 402,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270680",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s6r1-6 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `hardening` \u00b7 **Confidence:** `speculative`\n\n### cudaDeviceSynchronize is performed while holding mMutex, blocking isUnbacked/allocate/bytesToBack on other threads\n\nSpeculative \u2014 needs a traced edge or stronger evidence before treating as a bug.\n\nfree() and setBacked() hold the global mutex across a full device sync. isUnbacked() (called from addWeightSlot) and allocate() from other threads stall until all device work completes. If another thread waits on something that the sync waits on (e.g. a host callback or NCCL op that needs this lock), it can deadlock or stall. Direction: sync before taking the lock, or copy the state out.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bjzt",
+  "sev": "P2",
+  "path": "cpp/tensorrt_llm/runtime/moeLoadBalancer/unbackedSlotMemory.cpp",
+  "line": 457,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270726",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s6r1-14 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `hardening` \u00b7 **Confidence:** `speculative`\n\n### isUnbacked takes the global mutex and scans all pieces linearly\n\nSpeculative \u2014 needs a traced edge or stronger evidence before treating as a bug.\n\nisUnbacked() locks mMutex and does a linear std::any_of over the pieces of the allocation. It is called once per weight slot in addWeightSlot, so total cost is O(slots * pieces), and it blocks behind any in-flight setBacked/free that holds the mutex across cudaDeviceSynchronize. The result also changes after setBacked (the slot becomes backed), so a result cached at registration time can be stale: with hostAccessible memory the CPU copy path uses the device address while the host mapping appears or disappears on remap.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ }
+]

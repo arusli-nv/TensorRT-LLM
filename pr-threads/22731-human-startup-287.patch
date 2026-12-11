@@ -1,0 +1,133 @@
+diff --git a/docs/source/features/wide-ep-fault-tolerance.md b/docs/source/features/wide-ep-fault-tolerance.md
+index b93016b..3710bd0 100644
+--- a/docs/source/features/wide-ep-fault-tolerance.md
++++ b/docs/source/features/wide-ep-fault-tolerance.md
+@@ -45,6 +45,9 @@ reason, but not all of them: see [Limitations](#limitations) for what it checks
+ - Each node's GPUs given to one deployment. A restarted node supervisor starts a rank's replacement only once NVML
+   lists no compute process on that rank's GPU. A GPU that NVML cannot check counts as a replacement that could not
+   start.
++- The same checkpoint on every node, unchanged while the deployment runs. A replacement loads it again from rank 0's
++  model path and starts only if the checkpoint's JSON files and the names and sizes of its SafeTensors files match
++  rank 0's, so it does not detect weight files replaced by others of the same names and sizes.
+ - Room in each rank's KV cache pool for its share of a lost node's experts, which startup checks: a refusal names the
+   GiB a rank needs and, when a `free_gpu_memory_fraction` of at most 1 would give it, that fraction; otherwise it
+   asks for more ranks. For DeepSeek-R1 NVFP4 with `num_slots: 256`
+diff --git a/tensorrt_llm/_torch/distributed/membership/FAULT_TOLERANCE_DEVELOPER_GUIDE.md b/tensorrt_llm/_torch/distributed/membership/FAULT_TOLERANCE_DEVELOPER_GUIDE.md
+index d2e71a1..fe28760 100644
+--- a/tensorrt_llm/_torch/distributed/membership/FAULT_TOLERANCE_DEVELOPER_GUIDE.md
++++ b/tensorrt_llm/_torch/distributed/membership/FAULT_TOLERANCE_DEVELOPER_GUIDE.md
+@@ -233,9 +233,9 @@ poll of free device memory, at most once a second, finds it free.
+    loads, so the survivors have released the memory they imported from its predecessor. The authority assigns the
+    next incarnation at the hello.
+ 2. Isolated startup: the replacement starts with membership {itself}, replays the startup record (see below), checks
+-   the fingerprint (version and checkpoint `config.json`), adopts its predecessor's tuned tactics (each rank publishes
+-   its own under `tuned_tactics/<rank>`, because some MoE cache keys hold the rank's expert offset), and reattaches
+-   the host weights its rank wrote.
++   the fingerprint (the version, the checkpoint's JSON files, and the names and sizes of its SafeTensors files),
++   adopts its predecessor's tuned tactics (each rank publishes its own under `tuned_tactics/<rank>`, because some MoE
++   cache keys hold the rank's expert offset), and reattaches the host weights its rank wrote.
+ 3. It reports `joining_ready`. The authority proposes adding it; admission uses the same INSTALL path as a failover.
+ 4. A replacement that fails before it served 600 s, counted from its first `COMMITTED` listing, is restarted after a
+    backoff (1 s, doubling). A replacement with no startup progress for 1800 s, or not connected 1800 s after it
+diff --git a/tensorrt_llm/_torch/distributed/membership/startup.py b/tensorrt_llm/_torch/distributed/membership/startup.py
+index bea4017..e22448f 100644
+--- a/tensorrt_llm/_torch/distributed/membership/startup.py
++++ b/tensorrt_llm/_torch/distributed/membership/startup.py
+@@ -281,11 +281,25 @@ def _peers_to_wait_for(ranks_without_host_weights: Callable[[], list[int]]) -> l
+ 
+ 
+ def startup_fingerprint(worker_main_args: dict) -> str:
+-    """Return a digest of the TensorRT-LLM version and the checkpoint's ``config.json``."""
++    """Return a digest of the TensorRT-LLM version and the checkpoint's files.
++
++    The digest covers the checkpoint's JSON files (``config.json``, the quantization configuration,
++    the SafeTensors index) by their bytes and its SafeTensors files by their names and sizes. It
++    leaves out the weights' bytes, which take minutes to read, and modification times, which differ
++    between copies of the checkpoint on different nodes.
++    """
+     digest = hashlib.sha256(__version__.encode())
+     model_dir = worker_main_args.get("hf_model_dir")
+-    if model_dir is not None and Path(model_dir, "config.json").is_file():
+-        digest.update(Path(model_dir, "config.json").read_bytes())
++    if model_dir is None:
++        return digest.hexdigest()
++    for path in sorted(Path(model_dir).glob("*.json")):
++        if path.is_file():
++            data = path.read_bytes()
++            digest.update(f"{path.name}\0{len(data)}\0".encode())
++            digest.update(data)
++    for path in sorted(Path(model_dir).glob("*.safetensors")):
++        if path.is_file():
++            digest.update(f"{path.name}\0{path.stat().st_size}\0".encode())
+     return digest.hexdigest()
+ 
+ 
+diff --git a/tests/unittest/_torch/distributed/test_startup_group.py b/tests/unittest/_torch/distributed/test_startup_group.py
+index 5db4a17..2640155 100644
+--- a/tests/unittest/_torch/distributed/test_startup_group.py
++++ b/tests/unittest/_torch/distributed/test_startup_group.py
+@@ -964,8 +964,30 @@ def test_replacement_reports_replayed_collectives_as_progress(store, launched, m
+     ]
+ 
+ 
+-def test_mismatched_replacement_refuses_to_start(store, launched, monkeypatch, tmp_path):
+-    (tmp_path / "config.json").write_text('{"num_hidden_layers": 2}')
++def _write_checkpoint(model_dir):
++    """Write a checkpoint of two SafeTensors shards, their index and the model's configuration."""
++    (model_dir / "config.json").write_text('{"num_hidden_layers": 2}')
++    (model_dir / "model.safetensors.index.json").write_text(
++        '{"weight_map": {"a": "model-1.safetensors", "b": "model-2.safetensors"}}'
++    )
++    (model_dir / "model-1.safetensors").write_bytes(b"1" * 8)
++    (model_dir / "model-2.safetensors").write_bytes(b"2" * 8)
++
++
++@pytest.mark.parametrize(
++    "change",
++    [
++        lambda model_dir: (model_dir / "config.json").write_text('{"num_hidden_layers": 3}'),
++        lambda model_dir: (model_dir / "hf_quant_config.json").write_text('{"quantization": {}}'),
++        lambda model_dir: (model_dir / "model-2.safetensors").write_bytes(b"2" * 4),
++        lambda model_dir: (model_dir / "model-2.safetensors").rename(
++            model_dir / "model-3.safetensors"
++        ),
++    ],
++    ids=["config", "quantization_config", "shard_size", "shard_name"],
++)
++def test_mismatched_replacement_refuses_to_start(store, launched, monkeypatch, tmp_path, change):
++    _write_checkpoint(tmp_path)
+     # The configuration comes from rank 0, so only the version and the checkpoint can differ.
+     args = {"hf_model_dir": str(tmp_path), "llm_args": SimpleNamespace(max_batch_size=8)}
+     fingerprint = startup_fingerprint(args)
+@@ -973,7 +995,7 @@ def test_mismatched_replacement_refuses_to_start(store, launched, monkeypatch, t
+     startup_module._startup_store().set(
+         AGREED_STARTUP_KEY, pickle.dumps({"fingerprint": fingerprint})
+     )
+-    (tmp_path / "config.json").write_text('{"num_hidden_layers": 3}')
++    change(tmp_path)
+     _rank_0_args(**args)
+     monkeypatch.setenv(FAULT_TOLERANCE_RANK_ENV, "2,4,4,1")
+     ended = []
+@@ -986,6 +1008,22 @@ def test_mismatched_replacement_refuses_to_start(store, launched, monkeypatch, t
+     assert "TensorRT-LLM version or checkpoint" in ended[0][1]
+ 
+ 
++def test_fingerprint_matches_copies_of_the_checkpoint(tmp_path):
++    """Check that the fingerprint ignores what copies of a checkpoint on other nodes can differ in.
++
++    Those are modification times and files that the checkpoint loader does not read, but not the
++    sizes of the SafeTensors files.
++    """
++    _write_checkpoint(tmp_path)
++    args = {"hf_model_dir": str(tmp_path)}
++    fingerprint = startup_fingerprint(args)
++    os.utime(tmp_path / "model-1.safetensors", ns=(0, 0))
++    (tmp_path / "README.md").write_text("A copy of the checkpoint")
++    assert startup_fingerprint(args) == fingerprint
++    (tmp_path / "model-1.safetensors").write_bytes(b"1" * 4)
++    assert startup_fingerprint(args) != fingerprint
++
++
+ def test_rank0_publishes_args_without_ipc_keys(store, launched, monkeypatch):
+     """Check that rank 0 starts the authority, publishes arguments without IPC keys, and joins."""
+     from tensorrt_llm.executor.utils import WorkerCommIpcAddrs

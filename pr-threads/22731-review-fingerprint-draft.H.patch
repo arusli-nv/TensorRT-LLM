@@ -1,0 +1,253 @@
+diff --git a/tensorrt_llm/_torch/distributed/membership/startup.py b/tensorrt_llm/_torch/distributed/membership/startup.py
+--- a/tensorrt_llm/_torch/distributed/membership/startup.py
++++ b/tensorrt_llm/_torch/distributed/membership/startup.py
+@@ -283,9 +283,12 @@
+ 
+ 
+ def startup_fingerprint(worker_main_args: dict) -> str:
+-    """Return a digest of the TensorRT-LLM version and the checkpoint's files.
++    """Return a digest of the TensorRT-LLM version and the checkpoints this rank loads.
+ 
+-    The digest covers the checkpoint's JSON files (``config.json``, the quantization configuration,
++    The checkpoints are the model (``hf_model_dir``) and, when the speculative decoding
++    configuration names one in ``speculative_model``, the draft model. Each checkpoint directory
++    adds its part to the digest under its role, so a draft model cannot stand in for the model.
++    A part covers the checkpoint's JSON files (``config.json``, the quantization configuration,
+     the SafeTensors index) by their bytes, and each SafeTensors file by its name, its size and its
+     first and last MiB. Those blocks hold tensor data, so checkpoints of one architecture whose files
+     have the same names and sizes differ in them. The digest leaves out the rest of the weights,
+@@ -293,15 +296,27 @@
+     checkpoint on different nodes.
+     """
+     digest = hashlib.sha256(__version__.encode())
+-    model_dir = worker_main_args.get("hf_model_dir")
+-    if model_dir is None:
+-        return digest.hexdigest()
+-    for path in sorted(Path(model_dir).glob("*.json")):
++    llm_args = worker_main_args.get("llm_args")
++    speculative_config = getattr(llm_args, "speculative_config", None)
++    checkpoint_dirs = {
++        "model": worker_main_args.get("hf_model_dir"),
++        "draft_model": getattr(speculative_config, "speculative_model", None),
++    }
++    for role, checkpoint_dir in checkpoint_dirs.items():
++        if checkpoint_dir is not None:
++            digest.update(_checkpoint_digest(role, Path(checkpoint_dir)))
++    return digest.hexdigest()
++
++
++def _checkpoint_digest(role: str, checkpoint_dir: Path) -> bytes:
++    """Return the digest of the files of the checkpoint in ``checkpoint_dir``, which ``role`` names."""
++    digest = hashlib.sha256(f"{role}\0".encode())
++    for path in sorted(checkpoint_dir.glob("*.json")):
+         if path.is_file():
+             data = path.read_bytes()
+             digest.update(f"{path.name}\0{len(data)}\0".encode())
+             digest.update(data)
+-    for path in sorted(Path(model_dir).glob("*.safetensors")):
++    for path in sorted(checkpoint_dir.glob("*.safetensors")):
+         if path.is_file():
+             size = path.stat().st_size
+             digest.update(f"{path.name}\0{size}\0".encode())
+@@ -309,7 +324,7 @@
+                 digest.update(shard.read(_FINGERPRINT_SAMPLE_BYTES))
+                 shard.seek(max(size - _FINGERPRINT_SAMPLE_BYTES, 0))
+                 digest.update(shard.read(_FINGERPRINT_SAMPLE_BYTES))
+-    return digest.hexdigest()
++    return digest.digest()
+ 
+ 
+ def start_rank(worker_main_args: dict) -> None:
+diff --git a/tests/unittest/_torch/distributed/test_startup_group.py b/tests/unittest/_torch/distributed/test_startup_group.py
+--- a/tests/unittest/_torch/distributed/test_startup_group.py
++++ b/tests/unittest/_torch/distributed/test_startup_group.py
+@@ -863,14 +863,19 @@
+     checkpoint_io_policy = CheckpointIOPolicy.NATIVE
+     env_overrides = None
+ 
+-    def __init__(self, update=None):
++    def __init__(self, update=None, speculative_config=None):
+         self.update = update
++        self.speculative_config = speculative_config
+ 
+     def model_copy(self, update):
+-        return _LlmArgs(update)
++        return _LlmArgs(update, self.speculative_config)
+ 
+     def __eq__(self, other):
+-        return isinstance(other, _LlmArgs) and self.update == other.update
++        return (
++            isinstance(other, _LlmArgs)
++            and self.update == other.update
++            and self.speculative_config == other.speculative_config
++        )
+ 
+ 
+ def _tactics(rank):
+@@ -991,12 +996,22 @@
+     _write_checkpoint(tmp_path)
+     # The configuration comes from rank 0, so only the version and the checkpoint can differ.
+     args = {"hf_model_dir": str(tmp_path), "llm_args": SimpleNamespace(max_batch_size=8)}
+-    fingerprint = startup_fingerprint(args)
+-    assert startup_fingerprint({**args, "llm_args": None}) == fingerprint
++    assert startup_fingerprint({**args, "llm_args": None}) == startup_fingerprint(args)
++    ended = _start_replacement_after(monkeypatch, args, lambda: change(tmp_path))
++    # Another replacement would not match either, so its supervisor starts none.
++    assert [status for status, _ in ended] == [REPLACEMENT_CANNOT_START]
++    assert "TensorRT-LLM version or checkpoint" in ended[0][1]
++
++
++def _start_replacement_after(monkeypatch, args, change):
++    """Start a replacement of rank 2 after ``change``, against the startup that ``args`` made.
++
++    Rank 0 fingerprinted ``args`` and published them. Return how the replacement ended.
++    """
+     startup_module._startup_store().set(
+-        AGREED_STARTUP_KEY, pickle.dumps({"fingerprint": fingerprint})
++        AGREED_STARTUP_KEY, pickle.dumps({"fingerprint": startup_fingerprint(args)})
+     )
+-    change(tmp_path)
++    change()
+     _rank_0_args(**args)
+     monkeypatch.setenv(FAULT_TOLERANCE_RANK_ENV, "2,4,4,1")
+     ended = []
+@@ -1004,11 +1019,103 @@
+         startup_module, "end_process", lambda rank, status, reason: ended.append((status, reason))
+     )
+     startup_module.worker_node_main()
+-    # Another replacement would not match either, so its supervisor starts none.
++    return ended
++
++
++def _draft_args(tmp_path):
++    """Write a model and a draft model of its own, and return rank 0's arguments and the draft's path.
++
++    The draft's first shard is 3 MiB, so that its first and last MiB are apart.
++    """
++    model_dir, draft_dir = tmp_path / "model", tmp_path / "draft"
++    for checkpoint_dir in (model_dir, draft_dir):
++        checkpoint_dir.mkdir()
++        _write_checkpoint(checkpoint_dir)
++    (draft_dir / "model-1.safetensors").write_bytes(bytes(3 << 20))
++    speculative_config = SimpleNamespace(speculative_model=str(draft_dir))
++    args = {
++        "hf_model_dir": str(model_dir),
++        "llm_args": _LlmArgs(speculative_config=speculative_config),
++    }
++    return args, draft_dir
++
++
++def _write_byte(path, offset):
++    """Change the byte at ``offset`` of ``path``, counted from its end when negative."""
++    with path.open("r+b") as data:
++        data.seek(offset, os.SEEK_SET if offset >= 0 else os.SEEK_END)
++        data.write(b"\1")
++
++
++@pytest.mark.parametrize(
++    "change",
++    [
++        lambda draft_dir: (draft_dir / "config.json").write_text('{"num_hidden_layers": 3}'),
++        lambda draft_dir: _write_byte(draft_dir / "model-1.safetensors", 0),
++        lambda draft_dir: _write_byte(draft_dir / "model-1.safetensors", -1),
++    ],
++    ids=["draft_config", "draft_shard_first_mib", "draft_shard_last_mib"],
++)
++def test_replacement_with_another_draft_model_refuses_to_start(
++    store, launched, monkeypatch, tmp_path, change
++):
++    """Check that a replacement refuses to start when only its draft model differs from rank 0's."""
++    args, draft_dir = _draft_args(tmp_path)
++    ended = _start_replacement_after(monkeypatch, args, lambda: change(draft_dir))
+     assert [status for status, _ in ended] == [REPLACEMENT_CANNOT_START]
+     assert "TensorRT-LLM version or checkpoint" in ended[0][1]
+ 
+ 
++def test_replacement_with_the_same_draft_model_starts(store, launched, monkeypatch, tmp_path):
++    """Check that a replacement whose model and draft model match rank 0's starts its worker."""
++    monkeypatch.setenv("TRTLLM_SKIP_KV_CACHE_ESTIMATION", "0")
++    args, _ = _draft_args(tmp_path)
++    _publish_tactics(monkeypatch)
++    startup_module._startup_store().set(
++        AGREED_STARTUP_KEY,
++        pickle.dumps({"values": {}, "exchanges": [], "fingerprint": startup_fingerprint(args)}),
++    )
++    _rank_0_args(**args)
++    monkeypatch.setenv(FAULT_TOLERANCE_RANK_ENV, "2,4,4,1")
++    started = []
++    monkeypatch.setattr(startup_module, "worker_main", lambda **args: started.append(args))
++    ended = []
++    monkeypatch.setattr(
++        startup_module, "end_process", lambda rank, status, reason: ended.append((status, reason))
++    )
++    startup_module.worker_node_main()
++    assert ended == []
++    assert len(started) == 1
++
++
++def test_fingerprint_labels_each_checkpoint_with_its_role(tmp_path):
++    """Check that a checkpoint as the draft model differs from the same checkpoint as the model."""
++    _write_checkpoint(tmp_path)
++    as_model = {"hf_model_dir": str(tmp_path)}
++    speculative_config = SimpleNamespace(speculative_model=str(tmp_path))
++    as_draft = {"llm_args": SimpleNamespace(speculative_config=speculative_config)}
++    assert startup_fingerprint(as_draft) != startup_fingerprint(as_model)
++    assert startup_fingerprint({**as_model, **as_draft}) != startup_fingerprint(as_model)
++
++
++@pytest.mark.parametrize(
++    "llm_args",
++    [
++        None,
++        SimpleNamespace(),
++        SimpleNamespace(speculative_config=None),
++        SimpleNamespace(speculative_config=SimpleNamespace(speculative_model=None)),
++        SimpleNamespace(speculative_config=SimpleNamespace()),
++    ],
++    ids=["none", "no_attribute", "no_config", "no_draft_model", "config_without_draft_model"],
++)
++def test_fingerprint_without_a_draft_model(tmp_path, llm_args):
++    """Check that LLM arguments without a draft model leave the fingerprint to the model."""
++    _write_checkpoint(tmp_path)
++    args = {"hf_model_dir": str(tmp_path)}
++    assert startup_fingerprint({**args, "llm_args": llm_args}) == startup_fingerprint(args)
++
++
+ def test_fingerprint_matches_copies_of_the_checkpoint(tmp_path):
+     """Check that the fingerprint ignores what copies of a checkpoint on other nodes can differ in.
+ 
+diff --git a/docs/source/features/wide-ep-fault-tolerance.md b/docs/source/features/wide-ep-fault-tolerance.md
+--- a/docs/source/features/wide-ep-fault-tolerance.md
++++ b/docs/source/features/wide-ep-fault-tolerance.md
+@@ -47,9 +47,10 @@
+ - Each node's GPUs given to one deployment. A restarted node supervisor starts a rank's replacement only once NVML
+   lists no compute process on that rank's GPU. A GPU that NVML cannot check counts as a replacement that could not
+   start.
+-- The same checkpoint on every node, unchanged while the deployment runs. A replacement loads it again from rank 0's
+-  model path and starts only if the checkpoint's JSON files, and the name, size, first MiB and last MiB of each of
+-  its SafeTensors files, match rank 0's. It does not detect a change confined to the rest of a SafeTensors file.
++- The same checkpoint on every node, and with DSpark the same drafter checkpoint, unchanged while the deployment runs.
++  A replacement loads them again from rank 0's model path and drafter path, and starts only if, in each checkpoint, the
++  JSON files, and the name, size, first MiB and last MiB of each SafeTensors file, match rank 0's. It does not detect a
++  change confined to the rest of a SafeTensors file.
+ - Room in each rank's KV cache pool for its share of a lost node's experts, which startup checks: a refusal names the
+   GiB a rank needs and, when a `free_gpu_memory_fraction` of at most 1 would give it, that fraction; otherwise it
+   asks for more ranks. For DeepSeek-R1 NVFP4 with `num_slots: 256`
+diff --git a/tensorrt_llm/_torch/distributed/membership/FAULT_TOLERANCE_DEVELOPER_GUIDE.md b/tensorrt_llm/_torch/distributed/membership/FAULT_TOLERANCE_DEVELOPER_GUIDE.md
+--- a/tensorrt_llm/_torch/distributed/membership/FAULT_TOLERANCE_DEVELOPER_GUIDE.md
++++ b/tensorrt_llm/_torch/distributed/membership/FAULT_TOLERANCE_DEVELOPER_GUIDE.md
+@@ -233,10 +233,10 @@
+    loads, so the survivors have released the memory they imported from its predecessor. The authority assigns the
+    next incarnation at the hello.
+ 2. Isolated startup: the replacement starts with membership {itself}, replays the startup record (see below), checks
+-   the fingerprint (the version, the checkpoint's JSON files, and the name, size, first MiB and last MiB of each of
+-   its SafeTensors files), adopts its predecessor's tuned tactics (each rank publishes its own under
+-   `tuned_tactics/<rank>`, because some MoE cache keys hold the rank's expert offset), and reattaches the host weights
+-   its rank wrote.
++   the fingerprint (the version, and for the model and for the draft model, if any, each checkpoint's JSON files and
++   the name, size, first MiB and last MiB of each of its SafeTensors files), adopts its predecessor's tuned tactics
++   (each rank publishes its own under `tuned_tactics/<rank>`, because some MoE cache keys hold the rank's expert
++   offset), and reattaches the host weights its rank wrote.
+ 3. It reports `joining_ready`. The authority proposes adding it; admission uses the same INSTALL path as a failover.
+ 4. A replacement that fails before it served 600 s, counted from its first `COMMITTED` listing, is restarted after a
+    backoff (1 s, doubling). A replacement with no startup progress for 1800 s, or not connected 1800 s after it

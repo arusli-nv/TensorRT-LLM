@@ -1,0 +1,380 @@
+[
+ {
+  "entry": "b1#0",
+  "comment": "4781270464",
+  "thread": "PRRT_kwDOKH5No86_BjxG",
+  "where": "`a2a/moeAlltoAllKernels.cu:749` (dispatch, last-token block, `mark_round_incomplete` on lane 0)",
+  "body": "Already handled: with the incomplete-round word set, `load_rank_mask` keeps only this rank in `rank_mask`, so the other lanes write only this rank's own counters, stats and flag, and the rows that peers read change only in the MoE kernels after this dispatch, which start once the grid and lane 0's fence have finished, moeAlltoAllKernels.cu:646."
+ },
+ {
+  "entry": "b1#1",
+  "comment": "4781270412",
+  "thread": "PRRT_kwDOKH5No86_Bjwl",
+  "where": "`moeLB/hostAccessibleDeviceAllocator.cpp:379` (`memcpyToDeviceAddress` against `unmapDeviceMemory`)",
+  "body": "Kept: a CPU copy and an unmap never meet on one piece, because online EPLB copies only into slots its placement fills, and the unusable-slot mask keeps those out of the empty spare slots that `setBacked(false)` unmaps. Backing never unmaps a host mapping, and `free` runs after `MoeLoadBalancer.shutdown` stops the copy threads, the same contract that `memcpyToDevice` already has with `free` on main."
+ },
+ {
+  "entry": "b1#2",
+  "comment": "4781270457",
+  "thread": "PRRT_kwDOKH5No86_BjxD",
+  "where": "posted at `moeLB/moeLoadBalancer.cpp:524`; `abandonIterations` is at `:1357-1384` at this head",
+  "body": "Already handled: with `layerUpdatesPerIter == 0`, `finalizeModel` never starts the worker thread, and static routing starts no iteration and launches no signal kernel, so nothing can wait in `waitCpuStage`, moeLoadBalancer.cpp:1196."
+ },
+ {
+  "entry": "b1#3",
+  "comment": "4781270437",
+  "thread": "PRRT_kwDOKH5No86_Bjw1",
+  "where": "`moeLB/unbackedSlotMemory.cpp:402` (`free`, `cudaDeviceSynchronize` from a tensor deleter)",
+  "body": "Kept: slot tensors are MoE weights that live from weight creation until model teardown, which releases the CUDA graphs first, so no free overlaps a capture, and the op that creates them states that they must not be freed during capture. The EPLB slot memory on main carries the same constraint, since its deleter calls `cudaFree`."
+ },
+ {
+  "entry": "b1#4",
+  "comment": "4781270449",
+  "thread": "PRRT_kwDOKH5No86_Bjw9",
+  "where": "`moeLB/unbackedSlotMemory.cpp:522` (`setBacked` rollback)",
+  "body": "Kept: `setBacked` keeps each slot's backed or unbacked state and gives the contents of a newly backed slot as undefined, and its only unbacking caller, `release_empty_spare_slots`, passes only spare slots that the installed placement leaves empty, so no expert weights are lost. If a rollback step fails too, `remap` maps that piece back to the scratch, so the range stays mapped."
+ },
+ {
+  "entry": "b1#7",
+  "comment": "4781270407",
+  "thread": "PRRT_kwDOKH5No86_Bjwe",
+  "where": "`fused_moe/communication/execution_state.py:148` (`check_incomplete_rounds`)",
+  "body": "Kept: the callers come with executor failover in PR 6 of the stack, as the description of #22600 states, and until then nothing calls `request_abort`, so no collective aborts, no round is marked incomplete, and the per-forward check would always find the word 0."
+ },
+ {
+  "entry": "b1#8",
+  "comment": "4781270443",
+  "thread": "PRRT_kwDOKH5No86_Bjw6",
+  "where": "`fused_moe/eplb_expert_restore.py:284` (`_rank_nodes`)",
+  "body": "Already handled: fault tolerance runs every MoE layer on NVLinkOneSided, which requires `world_size == ep_size`, so a launch with pipeline or context parallelism fails while the model builds, and EP rank r is always global rank r, nvlink_one_sided.py:499."
+ },
+ {
+  "entry": "b2#0",
+  "comment": "4781270619",
+  "thread": "PRRT_kwDOKH5No86_Bjys",
+  "where": "`moeLB/hostAccessibleDeviceAllocator.cpp:387` (`memcpyToDeviceAddress`, non-GDRCopy path; group G1)",
+  "body": "Already handled: only slots that `addSingleWeightSlot` accepted reach this copy, and a pointer outside recorded host-accessible memory is turned into a missing slot that `finalizeWeightSlot` rejects, moeLoadBalancer.cpp:868-877."
+ },
+ {
+  "entry": "b2#1",
+  "comment": "4781270500",
+  "thread": "PRRT_kwDOKH5No86_Bjxf",
+  "where": "`moeLB/hostAccessibleDeviceAllocator.cpp:392` (reported on `free()` of a `mapDeviceMemory` descriptor; group G1)",
+  "body": "Kept: `free()` only receives pointers that `allocate()` issued (moeLoadBalancer.cpp:394/423, moeLoadBalanceOp.cpp:182/191), and mapped ranges are released only through `unmapDeviceMemory`, which rejects allocator descriptors; no caller can pass one to `free()`."
+ },
+ {
+  "entry": "b2#2",
+  "comment": "4781270612",
+  "thread": "PRRT_kwDOKH5No86_Bjyq",
+  "where": "`moeLB/hostAccessibleDeviceAllocator.cpp:428` (`recordAllocation` in `mapDeviceMemory`; group G1)",
+  "body": "Kept: the only caller maps each chunk run of a reserved range once, and a chunk must release (and unmap) before it can map again, so the entries cannot collide or overlap."
+ },
+ {
+  "entry": "b2#3",
+  "comment": "4781270622",
+  "thread": "PRRT_kwDOKH5No86_Bjyv",
+  "where": "`moeLB/hostAccessibleDeviceAllocator.cpp:433` (`unmapDeviceMemory`; group G1)",
+  "body": "Already handled: teardown runs only after a successful `setup()`, which required the non-null GDRCopy handle that `shutdown()` never closes, hostAccessibleDeviceAllocator.cpp:413."
+ },
+ {
+  "entry": "b2#4",
+  "comment": "4781270628",
+  "thread": "PRRT_kwDOKH5No86_Bjyz",
+  "where": "`moeLB/moeLoadBalancer.cpp:587` (`waitCpuStage` abandonment; group G2)",
+  "body": "Kept: after `abandonIterations` the layers are idle by construction (device synchronized, worker done, started updates waited for), and resetting the statistics of all layers is its documented purpose, moeLoadBalancer.h:331-333."
+ },
+ {
+  "entry": "b2#5",
+  "comment": "4781270641",
+  "thread": "PRRT_kwDOKH5No86_Bjy7",
+  "where": "`moeLB/moeLoadBalancer.cpp:728` (`installPlacement`; group G3)",
+  "body": "Kept: `restorePlacement` validates every layer before it installs any (moeLoadBalancer.cpp:1339-1342), so the install can only fail on a CUDA error that is fatal anyway, and the caller backs and loads every slot before the call (moeLoadBalancer.h:324-326)."
+ },
+ {
+  "entry": "b2#6",
+  "comment": "4781270646",
+  "thread": "PRRT_kwDOKH5No86_Bjy_",
+  "where": "`moeLB/moeLoadBalancer.cpp:1087` (the skip is at `:1075`; group G3)",
+  "body": "Kept: a usable slot always receives an expert because the placement counts only usable slots (moeLoadBalancer.cpp:66-100), so `-1` here is an empty spare slot that must be skipped."
+ },
+ {
+  "entry": "b2#7",
+  "comment": "4781270478",
+  "thread": "PRRT_kwDOKH5No86_BjxN",
+  "where": "`moeLB/moeLoadBalancer.cpp:1370` (`abandonIterations`; group G2)",
+  "body": "Kept: nothing between setting and clearing `mAbandoning` throws a TLLM check (only waits, a fill, atomics and a plan rebuild), and a retry of `abandonIterations` resets the flag before any iteration can run."
+ },
+ {
+  "entry": "b2#8",
+  "comment": "4781270668",
+  "thread": "PRRT_kwDOKH5No86_BjzK",
+  "where": "`moeLB/moeLoadBalancer.h:153` (`getOldRankExpertIds`; related to 10)",
+  "body": "Kept: the getter is documented as unsafe during an update, and the restore path enforces that with `check_slots_writable` before it reads the placement, eplb_expert_restore.py:457-465."
+ },
+ {
+  "entry": "b2#9",
+  "comment": "4781270656",
+  "thread": "PRRT_kwDOKH5No86_BjzD",
+  "where": "`moeLB/moeLoadBalancer.h:240` (`mUnusableSlots`; group G3)",
+  "body": "Already handled: a zero flag means usable and dead ranks are excluded by the mask before the flag is read, moeLoadBalancer.cpp:69-70."
+ },
+ {
+  "entry": "b2#10",
+  "comment": "4781270545",
+  "thread": "PRRT_kwDOKH5No86_Bjx9",
+  "where": "`moeLB/moeLoadBalancer.h:364` (`restorePlacement` holds `mWorkerThreadMutex`; group G4)",
+  "body": "Kept: `restorePlacement` runs only between iterations with the worker idle, and holding the mutex keeps an iteration from starting during the install; the sync cannot stall on a peer because `abandonIterations` has already required every kernel to finish."
+ },
+ {
+  "entry": "b2#11",
+  "comment": "4781270710",
+  "thread": "PRRT_kwDOKH5No86_Bjzk",
+  "where": "`moeLB/unbackedSlotMemory.cpp:68` (`SlotMemoryCreator::release`)",
+  "body": "Kept: the ledger reports memory that is still mapped, so a release that throws leaves its bytes counted (as in `HostAccessibleDeviceAllocator::free`, hostAccessibleDeviceAllocator.cpp:520), and the scratch is excluded on purpose, as moeLoadBalancerTest.cpp:1271 documents."
+ },
+ {
+  "entry": "b2#12",
+  "comment": "4781270550",
+  "thread": "PRRT_kwDOKH5No86_BjyA",
+  "where": "`moeLB/unbackedSlotMemory.cpp:122` (group G5)",
+  "body": "Kept: each `cuMemMap` here maps one whole chunk (`:127`), and each `cuMemUnmap` covers whole chunks (`:132`, `:140`, `:147`), so none unmaps part of a mapping. That is the case `cuda.h` rules out: \"cuMemUnmap cannot unmap a sub-range of an address range mapped by cuMemCreate / cuMemMap\"."
+ },
+ {
+  "entry": "b2#13",
+  "comment": "4781270686",
+  "thread": "PRRT_kwDOKH5No86_BjzU",
+  "where": "`moeLB/unbackedSlotMemory.cpp:122` (cost of the per-granule loop; group G5)",
+  "body": "Kept: the per-granule mapping is required by `cuMemMap` and keeps the scratch at one granule; it costs driver calls at load and unback time, while backing a slot on failover is a single map (unbackedSlotMemory.cpp:219), so a larger scratch is a tuning follow-up."
+ },
+ {
+  "entry": "b2#14",
+  "comment": "4781270692",
+  "thread": "PRRT_kwDOKH5No86_BjzX",
+  "where": "`moeLB/unbackedSlotMemory.cpp:267` (`plan()` fixes `mDevice`; group G6)",
+  "body": "Kept: the singleton serves one device per process by design, and `savesMemory` and `allocate` are called back to back on the rank's own device (eplb_expert_restore.py:165-169)."
+ },
+ {
+  "entry": "b2#15",
+  "comment": "4781270556",
+  "thread": "PRRT_kwDOKH5No86_BjyF",
+  "where": "`moeLB/unbackedSlotMemory.cpp:279` (granularity from the non-RDMA property; group G6)",
+  "body": "Kept: on GB200 the host-accessible path creates RDMA-capable chunks at this granularity, and `MoeLoadBalancerCpuCopyTest.UnbackedSlotIsAddedOnlyWithFaultTolerance` passes there with GDRCopy. A platform whose RDMA-capable granularity were larger would fail at allocation, since `LocalCreator` checks `cuMemCreate` (`virtualMemory.h:229`), not silently."
+ },
+ {
+  "entry": "b2#16",
+  "comment": "4781270702",
+  "thread": "PRRT_kwDOKH5No86_Bjze",
+  "where": "`moeLB/unbackedSlotMemory.cpp:283` (group G6)",
+  "body": "Already handled: the slot count is `sizes[0]` and the byte size is the product of all sizes, so `byteSize / slotCount` is exact, moeUnbackedSlotOp.cpp:49-54."
+ },
+ {
+  "entry": "b2#17",
+  "comment": "4781270717",
+  "thread": "PRRT_kwDOKH5No86_Bjzo",
+  "where": "`moeLB/unbackedSlotMemory.cpp:379` (`mAllocations.emplace`)",
+  "body": "Kept: a throwing `emplace` still releases every chunk through its destructor, and `std::terminate` would need a driver release failure at the same moment; the throwing destructor is `CUDAVirtualMemoryChunk`'s existing contract (virtualMemory.h:185-194)."
+ },
+ {
+  "entry": "b2#18",
+  "comment": "4781270675",
+  "thread": "PRRT_kwDOKH5No86_BjzO",
+  "where": "`moeLB/unbackedSlotMemory.cpp:402` (`free()` leaks on a failed sync; group G4)",
+  "body": "Kept: unmapping while queued or captured work may still use the range would be worse than leaking it, which is the documented behavior (unbackedSlotMemory.cpp:400-401)."
+ },
+ {
+  "entry": "b2#19",
+  "comment": "4781270680",
+  "thread": "PRRT_kwDOKH5No86_BjzQ",
+  "where": "`moeLB/unbackedSlotMemory.cpp:402` (sync under `mMutex`; group G4)",
+  "body": "Kept: the mutex guards the piece state that `free` and `setBacked` change right after the sync, and nothing the sync waits on takes it (the only nested lock goes one way, to the allocator), unbackedSlotMemory.cpp:383-402."
+ },
+ {
+  "entry": "b2#20",
+  "comment": "4781270726",
+  "thread": "PRRT_kwDOKH5No86_Bjzt",
+  "where": "`moeLB/unbackedSlotMemory.cpp:457` (`isUnbacked`; group G4)",
+  "body": "Kept: `isUnbacked` runs once per slot at registration, and its result is not reused, because FT copies resolve the host mapping from the device address on every call (hostAccessibleDeviceAllocator.cpp:392-399)."
+ },
+ {
+  "entry": "b3#0",
+  "comment": "4781270564",
+  "thread": "PRRT_kwDOKH5No86_BjyL",
+  "where": "cpp/include/tensorrt_llm/runtime/virtualMemory.h:276",
+  "body": "Kept: a `cuMemUnmap` that fails right after a successful `cuMemMap` means the CUDA context is already broken, so the rollback logs it and lets the original `cuMemSetAccess` error propagate instead of masking it."
+ },
+ {
+  "entry": "b3#1",
+  "comment": "4781270584",
+  "thread": "PRRT_kwDOKH5No86_Bjyb",
+  "where": "cpp/tensorrt_llm/kernels/moe/communication/moeAlltoAllKernels.cu:299",
+  "body": "Kept: the cancelled flag carries no payload and the host reads it only after the forward's stream event, and the store follows the `asm volatile` loads that decide it, so no extra clobber or release is needed."
+ },
+ {
+  "entry": "b3#2",
+  "comment": "4781270593",
+  "thread": "PRRT_kwDOKH5No86_Bjyf",
+  "where": "cpp/tensorrt_llm/kernels/moe/communication/moeAlltoAllKernels.cu:394",
+  "body": "Kept: the budget is set in whole seconds (at least 2e9 cycles, `moeAlltoAllOp.cpp:55-62`), so the 1e5-cycle first phase of the abort-aware wait can never exceed it."
+ },
+ {
+  "entry": "b3#3",
+  "comment": "4781270495",
+  "thread": "PRRT_kwDOKH5No86_Bjxa",
+  "where": "cpp/tensorrt_llm/kernels/moe/communication/moeAlltoAllKernels.cu:838",
+  "body": "Already handled: every lane with an unconfirmed peer returns false from the wait, zeroes its unconfirmed counters and marks the round, and the PDL trigger already ran before the last-block section, `moeAlltoAllKernels.cu:722` and `:836-851`."
+ },
+ {
+  "entry": "b3#4",
+  "comment": "4781270569",
+  "thread": "PRRT_kwDOKH5No86_BjyO",
+  "where": "cpp/tensorrt_llm/kernels/moe/communication/moeAlltoAllKernels.cu:850",
+  "body": "Kept: this runs only when a dispatch aborts after a rank failure and the CAS is idempotent; lanes fail at different times, so electing a single marker would need warp convergence that the divergent wait loop cannot provide."
+ },
+ {
+  "entry": "b3#5",
+  "comment": "4781270599",
+  "thread": "PRRT_kwDOKH5No86_Bjyj",
+  "where": "cpp/tensorrt_llm/kernels/moe/communication/moeAlltoAllKernels.cu:882",
+  "body": "Already handled: the mask can only be installed through `_mask_words`, which raises if it excludes the local rank, `execution_state.py:45-50`; the kernel's forced local bit is a backstop."
+ },
+ {
+  "entry": "b3#6",
+  "comment": "4781270606",
+  "thread": "PRRT_kwDOKH5No86_Bjyn",
+  "where": "cpp/tensorrt_llm/kernels/moe/communication/moeAlltoAllKernels.cu:1435",
+  "body": "Kept: `only_rank` is used only by the TOP_K routing lanes, which are in warp 0, and `flag_val` cannot change during the combine because its writers wait on this kernel's completion trigger, which fires after the CAS."
+ },
+ {
+  "entry": "b3#7",
+  "comment": "4781270576",
+  "thread": "PRRT_kwDOKH5No86_BjyT",
+  "where": "cpp/tensorrt_llm/kernels/moe/communication/moeAlltoAllKernels.cu:1587",
+  "body": "Already handled: the op checks the launch with `cudaGetLastError`, `moeAlltoAllOp.cpp:1229`, and the plain launch is deliberate, because the check must run after the forward's combines complete."
+ },
+ {
+  "entry": "b3#8",
+  "comment": "4781270487",
+  "thread": "PRRT_kwDOKH5No86_BjxV",
+  "where": "cpp/tensorrt_llm/kernels/moe/communication/moeAlltoAllKernels.cu:1600",
+  "body": "Kept: the plain loads are best-effort by design (`moeAlltoAllKernels.cu:628-631`); a round whose word flips mid-kernel is an aborted round, and the ordered `ld.relaxed.sys` in `moeA2ACheckIncompleteRoundKernel` is what marks its output invalid."
+ },
+ {
+  "entry": "b3#9",
+  "comment": "4781270733",
+  "thread": "PRRT_kwDOKH5No86_Bjzx",
+  "where": "cpp/tensorrt_llm/runtime/moeLoadBalancer/unbackedSlotMemory.h:94",
+  "body": "Kept: the comments already state that stray accesses hit the shared scratch and that new backing is undefined; spare slots hold no expert, and a restore backs, loads and only then installs the placement that can route to a slot."
+ },
+ {
+  "entry": "b3#10",
+  "comment": "4781270738",
+  "thread": "PRRT_kwDOKH5No86_Bjz0",
+  "where": "cpp/tensorrt_llm/thop/moe/communication/moeAlltoAllOp.cpp:119",
+  "body": "Kept: the metainfo is produced by `moe_a2a_get_workspace_layout` and checked for its exact field count and for the workspace size (`moeAlltoAllOp.cpp:110`, `:849`); the new offset is trusted like every other offset of the layout."
+ },
+ {
+  "entry": "b3#11",
+  "comment": "4781270745",
+  "thread": "PRRT_kwDOKH5No86_Bjz6",
+  "where": "tensorrt_llm/_torch/custom_ops/cpp_custom_ops.py:998",
+  "body": "Kept: these two ops only allocate storage while weights are created, never inside a traced or compiled region, so they need no fake."
+ },
+ {
+  "entry": "b3#12",
+  "comment": "4781270756",
+  "thread": "PRRT_kwDOKH5No86_Bjz_",
+  "where": "tensorrt_llm/_torch/custom_ops/cpp_custom_ops.py:998",
+  "body": "Kept: a fake only gives the result type, like its neighbours in this file; the argument checks live in the real op and are tested on a GPU in `test_moe_load_balancer.py`."
+ },
+ {
+  "entry": "b3#13",
+  "comment": "4781270762",
+  "thread": "PRRT_kwDOKH5No86_Bj0E",
+  "where": "tensorrt_llm/_torch/custom_ops/cute_dsl_custom_ops.py:297",
+  "body": "Kept: `tuner_num_local_experts` is always the load balancer's `active_slot_count_per_rank` (one source, `impl_blocks.py:337`), only set for backends that declare spare-slot support, and `num_experts` is the slot count there."
+ },
+ {
+  "entry": "b3#14",
+  "comment": "4781270515",
+  "thread": "PRRT_kwDOKH5No86_Bjxp",
+  "where": "tensorrt_llm/_torch/custom_ops/cute_dsl_custom_ops.py:389",
+  "body": "Kept: runtime rows are converted to tokens with the runtime slot count and tuned rows with the active count by design (`cute_dsl_custom_ops.py:391-415`), and profiling inputs are already in the active layout."
+ },
+ {
+  "entry": "b3#15",
+  "comment": "4781270507",
+  "thread": "PRRT_kwDOKH5No86_Bjxk",
+  "where": "tensorrt_llm/_torch/custom_ops/cute_dsl_custom_ops.py:3486",
+  "body": "Already handled: count-native metadata needs `DeepEPLowLatency`, and under fault tolerance (the only source of spare slots) `moe_comms` rejects every communication but NVLinkOneSided, `rank_failure_model_load.py:70`."
+ },
+ {
+  "entry": "b3#16",
+  "comment": "4781270775",
+  "thread": "PRRT_kwDOKH5No86_Bj0N",
+  "where": "tensorrt_llm/_torch/custom_ops/cute_dsl_custom_ops.py:3774",
+  "body": "Kept: the hint follows the active layout on purpose, so a layer with spare slots behaves as one without; the cache key keeps the runtime count because the kernel is built with it (`cute_dsl_custom_ops.py:3787-3800`)."
+ },
+ {
+  "entry": "b3#17",
+  "comment": "4781270767",
+  "thread": "PRRT_kwDOKH5No86_Bj0I",
+  "where": "tensorrt_llm/_torch/custom_ops/cute_dsl_custom_ops.py:3921",
+  "body": "Kept: the trimmed inputs set the autotuner's cache key, so they are needed on every call; they are views (no copies), cost nothing with fault tolerance off, and each op already builds its runner per call."
+ },
+ {
+  "entry": "b3#18",
+  "comment": "4781270782",
+  "thread": "PRRT_kwDOKH5No86_Bj0R",
+  "where": "tensorrt_llm/_torch/custom_ops/torch_custom_ops.py:318",
+  "body": "Kept: the value is the load balancer's active slot count and only leaves that declare slot-first spare-slot support bind it; other backends are rejected at selection (`MOE_DEVELOPER_GUIDE.md:269`)."
+ },
+ {
+  "entry": "b3#19",
+  "comment": "4781270786",
+  "thread": "PRRT_kwDOKH5No86_Bj0V",
+  "where": "tensorrt_llm/_torch/moe/fused_moe/communication/communication_factory.py:269",
+  "body": "Kept: under fault tolerance a silent fallback would split the ranks across strategies anyway, the cause is chained with `from e`, and the path is covered by `test_fault_tolerance_reports_one_sided_error`."
+ },
+ {
+  "entry": "b3#20",
+  "comment": "4781270799",
+  "thread": "PRRT_kwDOKH5No86_Bj0f",
+  "where": "tensorrt_llm/_torch/moe/fused_moe/communication/nvlink_one_sided.py:375",
+  "body": "Kept: the default is main's layout, both in-tree callers pass `rank_mask` explicitly, and the ops reject a workspace smaller than the layout they get."
+ },
+ {
+  "entry": "b3#21",
+  "comment": "4781270522",
+  "thread": "PRRT_kwDOKH5No86_Bjxu",
+  "where": "tensorrt_llm/_torch/moe/fused_moe/communication/nvlink_one_sided.py:1165",
+  "body": "Kept: the kwargs belong to the removed watchdog design of an internal `_torch` class that nothing in the tree passes any more; the loader binds every layer before any forward, and an unbound dispatch fails with a clear `RuntimeError`."
+ },
+ {
+  "entry": "b3#22",
+  "comment": "4781270790",
+  "thread": "PRRT_kwDOKH5No86_Bj0Y",
+  "where": "tensorrt_llm/_torch/moe/fused_moe/communication/nvlink_one_sided.py:1218",
+  "body": "Already handled: sanitize reads the incomplete-round word from the workspace layout and drops every other rank's rows while it holds, `moeAlltoAllOp.cpp:1205` and `moeAlltoAllKernels.cu:1616`."
+ },
+ {
+  "entry": "b3#23",
+  "comment": "4781270529",
+  "thread": "PRRT_kwDOKH5No86_Bjxz",
+  "where": "tensorrt_llm/_torch/moe/fused_moe/eplb_expert_restore.py:472",
+  "body": "Kept: a plan is built from `current_placement()`, which already masks slots that a stopped restore wrote, so the next plan reloads them (`eplb_expert_restore.py:307-313`, tested in `test_moe_load_balancer.py:822-842`); a plan held across a stopped restore is outside the documented use."
+ },
+ {
+  "entry": "b3#24",
+  "comment": "4781270536",
+  "thread": "PRRT_kwDOKH5No86_Bjx4",
+  "where": "tensorrt_llm/_torch/pyexecutor/rank_failure_model_load.py:84",
+  "body": "Already handled: `NVLinkOneSided` only exists for pure EP (`world_size == ep_size`), `nvlink_one_sided.py:499`, so equal size and rank means the same group."
+ },
+ {
+  "entry": "b3#25",
+  "comment": "4781270540",
+  "thread": "PRRT_kwDOKH5No86_Bjx7",
+  "where": "tensorrt_llm/llmapi/llm_args.py:7762 (the rewrite is at 10390-10396)",
+  "body": "Kept: nothing else reads `modeling_v2` during validation, there is no `validate_assignment`, and the documented rewrite to 'off' (with one warning) is pinned by `test_wide_ep_fault_tolerance_uses_builtin_model`."
+ }
+]

@@ -1,0 +1,156 @@
+diff --git a/tensorrt_llm/executor/base_worker.py b/tensorrt_llm/executor/base_worker.py
+index 96e9e44..ae90542 100644
+--- a/tensorrt_llm/executor/base_worker.py
++++ b/tensorrt_llm/executor/base_worker.py
+@@ -21,11 +21,12 @@ import time
+ import traceback
+ import uuid
+ import weakref
++from contextlib import contextmanager
+ from pathlib import Path
+ from queue import Empty, Queue
+-from threading import Lock
+-from typing import (TYPE_CHECKING, Dict, List, Literal, Optional, Set, Tuple,
+-                    Union)
++from threading import Condition, Lock
++from typing import (TYPE_CHECKING, Dict, Iterator, List, Literal, Optional, Set,
++                    Tuple, Union)
+ 
+ import torch
+ 
+@@ -150,6 +151,11 @@ class BaseWorker(GenerationExecutor):
+         self._results: Dict[int, GenerationResult] = {}
+         # mapping: client_id from Proxy -> request_id returned from runtime backend
+         self._client_id_to_request_id: Dict[int, int] = {}
++        # The executor may take a request before its enqueue returns the
++        # request id, so outstanding_requests waits for the enqueues in
++        # progress.
++        self._enqueues_in_progress: Set[object] = set()
++        self._enqueue_ended = Condition()
+         # Requests already answered with an error by _maybe_wrap_response and
+         # aborted; their remaining engine responses are dropped.
+         self._refused_client_ids: Set[int] = set()
+@@ -356,15 +362,35 @@ class BaseWorker(GenerationExecutor):
+         """Map request id to client id for every request without a final response.
+ 
+         A request has a result until its final response. The submit may store
+-        the request id after that response, so the result decides.
++        the request id after that response, so the result decides. The
++        executor may already hold the request of an enqueue in progress, so
++        the map waits until those enqueues store their request ids.
+         """
++        with self._enqueue_ended:
++            in_progress = set(self._enqueues_in_progress)
++            self._enqueue_ended.wait_for(
++                lambda: in_progress.isdisjoint(self._enqueues_in_progress))
++            request_ids = dict(self._client_id_to_request_id)
+         return {
+             request_id: client_id
+-            for client_id, request_id in dict(
+-                self._client_id_to_request_id).items()
++            for client_id, request_id in request_ids.items()
+             if client_id in self._results
+         }
+ 
++    @contextmanager
++    def _enqueue_in_progress(self) -> Iterator[None]:
++        """Have outstanding_requests wait for this context, which enqueues a
++        request and stores its request id."""
++        enqueue = object()
++        with self._enqueue_ended:
++            self._enqueues_in_progress.add(enqueue)
++        try:
++            yield
++        finally:
++            with self._enqueue_ended:
++                self._enqueues_in_progress.discard(enqueue)
++                self._enqueue_ended.notify_all()
++
+     def _has_background_error(self) -> bool:
+         return not self._error_queue.empty()
+ 
+@@ -672,13 +698,15 @@ class BaseWorker(GenerationExecutor):
+ 
+         enqueued = False
+         try:
+-            request_id = self._enqueue_request(request)
++            with self._enqueue_in_progress():
++                request_id = self._enqueue_request(request)
++                # request_id returned from backend is necessary for the
++                # abort_request method.
++                self._client_id_to_request_id[client_id] = request_id
+             enqueued = True
+         finally:
+             if not enqueued:
+                 self._results.pop(client_id, None)
+-        # request_id returned from backend is necessary for the abort_request method.
+-        self._client_id_to_request_id[client_id] = request_id
+ 
+         self._handle_background_error()
+ 
+diff --git a/tests/unittest/executor/test_base_worker.py b/tests/unittest/executor/test_base_worker.py
+index 7f003e6..5e558fa 100644
+--- a/tests/unittest/executor/test_base_worker.py
++++ b/tests/unittest/executor/test_base_worker.py
+@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
+ from copy import deepcopy
+ from pathlib import Path
+ from queue import Queue
+-from threading import Event, Lock
++from threading import Event, Lock, Thread
+ from types import MethodType, ModuleType, SimpleNamespace
+ from unittest.mock import MagicMock, Mock, patch
+ 
+@@ -1129,6 +1129,52 @@ def test_worker_gives_engine_its_outstanding_requests(monkeypatch,
+         assert outstanding() == {100: 7}
+ 
+ 
++@pytest.mark.cpu_only
++@pytest.mark.parametrize("enqueued", [True, False])
++def test_outstanding_requests_wait_for_an_enqueue_in_progress(
++        monkeypatch, enqueued):
++    """Check that the outstanding requests include an enqueue in progress.
++
++    The executor may take a request, and the request's rank may fail, before
++    the submit stores the request id. The rank failure recovery then reads the
++    outstanding requests on the executor thread and must find the request, so
++    that it ends the request with a rank failure error. A failed enqueue
++    stores no request id and does not keep the recovery waiting.
++    """
++    worker, _ = _ipc_worker(monkeypatch)
++    recovery = Mock()
++    _set_up_engine(monkeypatch, worker, recovery)
++    outstanding, = recovery.set_outstanding_requests.call_args.args
++    reading = Event()
++    read = []
++
++    def read_outstanding_requests():
++        reading.set()
++        read.append(outstanding())
++
++    executor_thread = Thread(target=read_outstanding_requests, daemon=True)
++
++    def enqueue(request):
++        # The executor takes the request at once. The recovery reads the
++        # outstanding requests before the enqueue returns the request id.
++        executor_thread.start()
++        reading.wait()
++        executor_thread.join(timeout=0.1)
++        if not enqueued:
++            raise RequestError("enqueue failed")
++        return 100
++
++    worker._enqueue_request.side_effect = enqueue
++    if enqueued:
++        _submit(worker, 7)
++    else:
++        with pytest.raises(RequestError, match="enqueue failed"):
++            _submit(worker, 7)
++    executor_thread.join(timeout=5)
++    assert not executor_thread.is_alive()
++    assert read == [{100: 7} if enqueued else {}]
++
++
+ @pytest.mark.cpu_only
+ @pytest.mark.parametrize("route",
+                          ["error_queue", "postprocessing", "in_process"])

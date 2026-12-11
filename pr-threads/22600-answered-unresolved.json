@@ -1,0 +1,98 @@
+[
+ {
+  "id": "PRRT_kwDOKH5No86-7wqr",
+  "path": "tensorrt_llm/_torch/moe/fused_moe/communication/execution_state.py",
+  "line": 118,
+  "reply": "Already handled: this PR adds the mechanism only, and the field says so: \"Does not yet recover from a failed rank\" (`tensorrt_llm/llmapi/llm_args.py:9213`). The failover PR #22730 calls all four from `rank_failure_recovery.py`: `request_abort` at 411, `rearm` and `install_mask` at 951-952, `check_incomplete_rounds` at 1023."
+ },
+ {
+  "id": "PRRT_kwDOKH5No86-7wtU",
+  "path": "cpp/tensorrt_llm/kernels/moe/communication/moeAlltoAllKernels.cu",
+  "line": 1400,
+  "reply": "Kept: this repeats https://github.com/NVIDIA/TensorRT-LLM/pull/22600#discussion_r4624918050. On GB200 (DeepSeek-R1 NVFP4, DEP16, ISL 8k), fault tolerance on against off changed the context step by +0.41% [+0.28, +0.54]. That bounds the cost of the polling and is under the 2% bar set in that thread, so each block keeps its own poll."
+ },
+ {
+  "id": "PRRT_kwDOKH5No86-7ww_",
+  "path": "tests/unittest/_torch/moe/test_moe_comm.py",
+  "line": null,
+  "reply": "Fixed in 102cac8c16: the masked round's combine output is now asserted to be zero (`test_moe_comm.py:2673`), next to the existing route checks (2667-2672). The combine allocates its output uninitialized, so this also checks that it writes the tokens that have no live route."
+ },
+ {
+  "id": "PRRT_kwDOKH5No86-7w0F",
+  "path": "tests/unittest/_torch/pyexecutor/test_model_loader_gms.py",
+  "line": 361,
+  "reply": "Kept: `prepare_model` binds the layers right after the model is built on meta tensors and before any load-format branch (`model_loader.py:1500`; the first branch is at 1516, AUTO loads at 1550 and GMS at 1571), so the GMS read-write, GMS read-only and AUTO paths bind the same way. A raise there comes before `load_gms_weights` connects the GMS backend (1572), so there is nothing to clean up."
+ },
+ {
+  "id": "PRRT_kwDOKH5No86-7w3R",
+  "path": "cpp/tensorrt_llm/thop/moe/communication/moeAlltoAllOp.cpp",
+  "line": 1229,
+  "reply": "Kept: the op reads one word, at the layout's incomplete-round offset near the start of this rank's row, and its only caller (`nvlink_one_sided.py:959`) passes the communicator's own workspace, layout and abort state. `moe_a2a_initialize` validates that workspace and layout in full when the communicator is built (`nvlink_one_sided.py:626`, `moeAlltoAllOp.cpp:504-518`), and dispatch and combine re-check their shape and size every round (842-849, 1069-1075). The abort-state and launch-error checks are the ones dispatch and combine use (abort state at 975 and 1163, launch errors at 986 and 1183), and `test_graph_replay_follows_installed_mask` captures those ops with an abort state."
+ },
+ {
+  "id": "PRRT_kwDOKH5No86-7w5S",
+  "path": "tests/unittest/_torch/moe/multi_gpu/test_nvlink_one_sided.py",
+  "line": 1083,
+  "reply": "Kept: on a failure these tests return at once instead of waiting on a worker that may be stuck on the stopped rank, and such a worker ends by itself: its kernel waits trap after the `TRTLLM_MOE_COMM_TIMEOUT_SEC` the test sets (`test_nvlink_one_sided.py:911`, 1069) and its host barriers raise after `_BARRIER_TIMEOUT_S` (803)."
+ },
+ {
+  "id": "PRRT_kwDOKH5No86-7w7z",
+  "path": "tests/unittest/_torch/moe/test_moe_comm.py",
+  "line": null,
+  "reply": "Fixed in 102cac8c16: the three refusals now run for combine as well as dispatch (`test_moe_comm.py:1454`), and the test asserts that no refused call changes the round flag value (2628)."
+ },
+ {
+  "id": "PRRT_kwDOKH5No86-7w95",
+  "path": "tests/unittest/_torch/modules/test_alltoall_watchdog.py",
+  "line": 1,
+  "reply": "Already handled: no test list, waiver or Jenkins file names the deleted module or any of its 25 tests (`git grep` over the PR head)."
+ },
+ {
+  "id": "PRRT_kwDOKH5No86-7xAB",
+  "path": "tests/unittest/_torch/moe/test_nvlink_one_sided_host.py",
+  "line": 152,
+  "reply": "Fixed in 102cac8c16: renamed to `test_only_rank_mask_layout_has_incomplete_round_word`, which now also asserts that the first region after the word moves, that the workspace does not shrink, and that the dispatch payload and combine input stay aligned to `MOE_A2A_WORKSPACE_ALIGNMENT`. The other regions keep `>=`: the counters after the word move by its 4 bytes, but in both parametrized layouts the cache-line padding before `DISPATCH_COMPLETION_FLAGS` takes those bytes, so that region, the ones after it and the workspace size do not move."
+ },
+ {
+  "id": "PRRT_kwDOKH5No86-7xBl",
+  "path": "tensorrt_llm/_torch/moe/fused_moe/communication/communication_factory.py",
+  "line": 271,
+  "reply": "Fixed in c6056376ff: the `create_strategy` docstring now lists this ValueError, which auto-selection raises. Kept the rewrap: auto-selection would otherwise move on to the next strategy, and with fault tolerance none can take over, so any constructor failure has to end the load. The message ends with the original error, and `from e` keeps that exception and its traceback as the cause. A forced method has no fallback to stop, so it raises its constructor's own error, as every forced method does; a forced method other than NVLinkOneSided is refused when the layers bind (`rank_failure_model_load.py:71`), with a message that names `TRTLLM_FORCE_COMM_METHOD`."
+ },
+ {
+  "id": "PRRT_kwDOKH5No86-7xDR",
+  "path": "tests/unittest/_torch/moe/test_communication_factory.py",
+  "line": 590,
+  "reply": "Fixed in 102cac8c16: both tests now clear `TRTLLM_FORCE_COMM_METHOD`, as `test_nccl_ep_hidden_size_selection` does. With `TRTLLM_FORCE_COMM_METHOD=ALLGATHER` set, 3 of the 5 old cases fail and all 5 new ones pass; the other variables cannot change these tests, because auto-selection tries NVLinkOneSided first and both tests replace it."
+ },
+ {
+  "id": "PRRT_kwDOKH5No86-7xFM",
+  "path": "tests/unittest/_torch/moe/test_moe_a2a_abort.py",
+  "line": 62,
+  "reply": "Kept: the queued work is one graph replay or a few prebuilt kernels on one GPU, which ends in milliseconds. A wait that ignores the abort state does not hang either: every flag wait traps at the kernel timeout (300 s by default, `moeAlltoAllKernels.h:39`) after printing the rank it waited for (`moeAlltoAllKernels.cu:423`), so `synchronize` raises."
+ },
+ {
+  "id": "PRRT_kwDOKH5No86-7xHK",
+  "path": "tensorrt_llm/_torch/moe/fused_moe/communication/nvlink_one_sided.py",
+  "line": null,
+  "reply": "Fixed in c6056376ff: both modes now refuse with one message that names `enable_wide_ep_fault_tolerance`. `test_active_rank_mask_argument_refused` fails without it, in all four cases (both modes, dispatch and combine)."
+ },
+ {
+  "id": "PRRT_kwDOKH5No86-7xIx",
+  "path": "tests/unittest/llmapi/test_llm_args.py",
+  "line": 196,
+  "reply": "Kept: each rule runs alone through `model_copy`, so no other validator can raise first and hide its message, and `test_wide_ep_fault_tolerance_launch_checked_on_build` (`test_llm_args.py:165`) checks that construction runs the check. The pipeline, context-parallel, load-balancer and speculative-decoding rules come with #22730's `check_llm_args` and its tests; CUDA graphs need no rule, and `test_graph_replay_follows_installed_mask` covers them."
+ },
+ {
+  "id": "PRRT_kwDOKH5No86-7xKi",
+  "path": "tests/unittest/_torch/moe/moe_a2a_test_utils.py",
+  "line": 29,
+  "reply": "Fixed in 102cac8c16: row t now holds 2**t * (1 + h / 128) for h < 128, 1024 distinct values that bf16 represents exactly (`moe_a2a_test_utils.py:33`)."
+ },
+ {
+  "id": "PRRT_kwDOKH5No86-7xMy",
+  "path": "tensorrt_llm/_torch/moe/fused_moe/communication/nvlink_one_sided.py",
+  "line": 930,
+  "reply": "Kept: each layer is bound once, by `prepare_model` right after the model is built (`rank_failure_model_load.py:55`, called from `model_loader.py:1500`), before any forward or checkpoint prepare, so no layer is mid-round and the constructor has already mapped the workspace (`nvlink_one_sided.py:624`). A layer keeps its state for its lifetime, so a second bind raises (933) and `destroy` unbinds (1032)."
+ }
+]

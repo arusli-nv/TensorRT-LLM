@@ -1,0 +1,25 @@
+diff --git a/tests/unittest/llmapi/test_node_supervisor.py b/tests/unittest/llmapi/test_node_supervisor.py
+index 704fe34..6f4f8c4 100644
+--- a/tests/unittest/llmapi/test_node_supervisor.py
++++ b/tests/unittest/llmapi/test_node_supervisor.py
+@@ -2271,11 +2271,19 @@ def test_exit_skips_connect_in_flight(deployment, monkeypatch, supervisor_proces
+     monkeypatch.setitem(_TIMINGS, "_CONNECT_TIMEOUT_S", 60.0)
+     with socket.create_server(("127.0.0.1", 0)) as silent:
+         environ[RENDEZVOUS_ENV] = f"127.0.0.1:{silent.getsockname()[1]}"
++        environ["PYTHONFAULTHANDLER"] = "1"
+         supervisor = supervisor_process(environ)
+         # The store client connected, and waits for an answer that never comes.
+         assert select.select([silent], [], [], _SUPERVISOR_START_TIMEOUT_S)[0]
+         supervisor.send_signal(signal.SIGTERM)
+-        assert supervisor.wait(10) == 128 + signal.SIGTERM
++        try:
++            returncode = supervisor.wait(10)
++        except subprocess.TimeoutExpired:
++            # With PYTHONFAULTHANDLER, SIGABRT prints every thread's stack to the captured stderr.
++            supervisor.send_signal(signal.SIGABRT)
++            supervisor.wait(10)
++            raise
++        assert returncode == 128 + signal.SIGTERM
+ 
+ 
+ def test_supervisor_removes_cpu_affinity_constraints(deployment, supervisor_process):

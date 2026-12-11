@@ -1,0 +1,177 @@
+diff --git a/tensorrt_llm/llmapi/_llmapi_node_supervisor.py b/tensorrt_llm/llmapi/_llmapi_node_supervisor.py
+index 3237d58..4f2501e 100644
+--- a/tensorrt_llm/llmapi/_llmapi_node_supervisor.py
++++ b/tensorrt_llm/llmapi/_llmapi_node_supervisor.py
+@@ -613,7 +613,9 @@ class NodeSupervisor:
+         )
+ 
+     def _replace(self, rank: int, now_s: float) -> None:
+-        if self._waits_for_gpu(rank, now_s):
++        # The GPU check may take seconds, so a signal may have arrived meanwhile. The next step
++        # stops the node.
++        if self._waits_for_gpu(rank, now_s) or self._signum is not None:
+             return
+         try:
+             self._logger.warning(f"Starting a replacement of rank {rank}")
+@@ -1039,7 +1041,8 @@ def _cuda_gpu_uuids(environ: dict[str, str]) -> list[str]:
+     CUDA driver, which needs no context on a GPU to answer.
+ 
+     Raises:
+-        RuntimeError: The CUDA driver cannot list them.
++        RuntimeError: The CUDA driver cannot list them, or the child's output is anything but
++            one GPU UUID per line.
+     """
+     try:
+         listed = subprocess.run(  # nosec B603
+@@ -1052,15 +1055,31 @@ def _cuda_gpu_uuids(environ: dict[str, str]) -> list[str]:
+         )
+     except (OSError, subprocess.SubprocessError) as error:
+         raise RuntimeError(f"the CUDA driver cannot list the GPUs: {error}") from error
+-    uuids = listed.stdout.split()
++    uuids = listed.stdout.splitlines()
+     if listed.returncode != 0 or not uuids:
+         raise RuntimeError(
+             f"the CUDA driver cannot list the GPUs (exit status "
+             f"{_exit_status(listed.returncode)}): {listed.stderr.strip()}"
+         )
++    # Any other output would shift the list, and the supervisor would check another rank's GPU.
++    if not all(map(_is_gpu_uuid, uuids)):
++        raise RuntimeError(
++            f"the CUDA driver listed the GPUs in an unexpected form: {listed.stdout!r}"
++        )
+     return uuids
+ 
+ 
++def _is_gpu_uuid(text: str) -> bool:
++    """Return whether ``text`` is a GPU UUID in the form that :func:`_print_gpu_uuids` prints."""
++    digits = text.removeprefix("GPU-")
++    if digits == text:
++        return False
++    try:
++        return str(uuid.UUID(digits)) == digits
++    except ValueError:
++        return False
++
++
+ def _gpu_compute_processes(gpu: str) -> list[int]:
+     """Return the PIDs of the compute processes on the GPU with UUID ``gpu``.
+ 
+diff --git a/tests/unittest/llmapi/test_node_supervisor.py b/tests/unittest/llmapi/test_node_supervisor.py
+index f86ba9f..46f8c27 100644
+--- a/tests/unittest/llmapi/test_node_supervisor.py
++++ b/tests/unittest/llmapi/test_node_supervisor.py
+@@ -1125,11 +1125,14 @@ def test_restarted_supervisor_replaces_no_rank_on_unchecked_gpu(monkeypatch, nvm
+ 
+ 
+ # A fake cuda.bindings.driver for the process that lists the ranks' GPUs. CUDA numbers the GPUs
+-# whose UUIDs FAKE_CUDA_GPUS lists, in that order.
++# whose UUIDs FAKE_CUDA_GPUS lists, in that order. Importing it prints FAKE_CUDA_STDOUT, if set, as
++# a library or a sitecustomize may.
+ _FAKE_CUDA_DRIVER = r"""
+ import os, uuid
+ from types import SimpleNamespace
+ 
++if "FAKE_CUDA_STDOUT" in os.environ:
++    print(os.environ["FAKE_CUDA_STDOUT"])
+ CUresult = SimpleNamespace(CUDA_SUCCESS=0)
+ _uuids = [uuid.UUID(gpu.removeprefix("GPU-")) for gpu in os.environ["FAKE_CUDA_GPUS"].split(",")]
+ 
+@@ -1151,27 +1154,33 @@ def cuDeviceGetUuid(device):
+ """
+ 
+ 
+-def test_restarted_supervisor_checks_gpu_by_its_cuda_uuid(tmp_path, monkeypatch):
+-    """Check the GPU that CUDA gives the rank in the ranks' environment, found in NVML by its UUID.
+-
+-    By default CUDA numbers the GPUs fastest first and NVML by PCI bus id, so one index can name
+-    different GPUs to the two.
+-    """
+-    held = "GPU-8932f937-d72c-4106-c12f-20bd9faed9f6"
+-    free = "GPU-3a5c1f2e-7b4d-4e6f-9a8b-0c1d2e3f4a5b"
++def _fake_cuda_environ(tmp_path, monkeypatch, gpus, **extra):
++    """Return the ranks' environment, in which a fake CUDA driver lists ``gpus`` as UUIDs."""
+     package = tmp_path / "cuda" / "bindings"
+     package.mkdir(parents=True)
+     (package.parent / "__init__.py").write_text("")
+     (package / "__init__.py").write_text("")
+     (package / "driver.py").write_text(_FAKE_CUDA_DRIVER)
+     monkeypatch.setenv(SHARED_SECRET_ENV, secrets.token_hex(32))
+-    environ = {
++    return {
+         **os.environ,
+         "PYTHONPATH": os.pathsep.join(filter(None, (str(tmp_path), os.environ.get("PYTHONPATH")))),
+         "CUDA_VISIBLE_DEVICES": "0,1",
+-        # CUDA numbers the held GPU 1, the GPU of rank 3, and NVML numbers it 0.
+-        "FAKE_CUDA_GPUS": f"{free},{held}",
++        "FAKE_CUDA_GPUS": ",".join(gpus),
++        **extra,
+     }
++
++
++def test_restarted_supervisor_checks_gpu_by_its_cuda_uuid(tmp_path, monkeypatch):
++    """Check the GPU that CUDA gives the rank in the ranks' environment, found in NVML by its UUID.
++
++    By default CUDA numbers the GPUs fastest first and NVML by PCI bus id, so one index can name
++    different GPUs to the two.
++    """
++    held = "GPU-8932f937-d72c-4106-c12f-20bd9faed9f6"
++    free = "GPU-3a5c1f2e-7b4d-4e6f-9a8b-0c1d2e3f4a5b"
++    # CUDA numbers the held GPU 1, the GPU of rank 3, and NVML numbers it 0.
++    environ = _fake_cuda_environ(tmp_path, monkeypatch, [free, held])
+     processes = {held: [SimpleNamespace(pid=4242)], free: []}
+     nvml = SimpleNamespace(
+         NVMLError=_NVMLError,
+@@ -1194,6 +1203,53 @@ def test_restarted_supervisor_checks_gpu_by_its_cuda_uuid(tmp_path, monkeypatch)
+     assert supervisor._failed_replacements == {}
+ 
+ 
++def test_restarted_supervisor_starts_nothing_on_unexpected_gpu_listing(tmp_path, monkeypatch):
++    """Start no replacement when the listing child prints anything but the GPUs' UUIDs.
++
++    An extra line would shift the list, so a rank would be checked on another rank's GPU. The
++    listing then counts as a replacement that could not start.
++    """
++    free = "GPU-3a5c1f2e-7b4d-4e6f-9a8b-0c1d2e3f4a5b"
++    held = "GPU-8932f937-d72c-4106-c12f-20bd9faed9f6"
++    environ = _fake_cuda_environ(tmp_path, monkeypatch, [free, held], FAKE_CUDA_STDOUT="cuda ready")
++    monkeypatch.setattr(supervisor_module, "_cuda_gpu_uuids", _cuda_gpu_uuids)
++    monkeypatch.setattr(supervisor_module, "_gpu_compute_processes", lambda gpu: [])
++    supervisor = supervisor_module.NodeSupervisor(NODE, NODES, GPUS, [], environ)
++    started = []
++    monkeypatch.setattr(supervisor, "_start", lambda rank, replacement: started.append(rank))
++    record = _record(active_mask=0b0011)
++    for rank in RANKS:
++        supervisor._replace_when_due(rank, record, 0.0)
++    assert started == []
++    assert supervisor._failed_replacements == {2: 1, 3: 1}
++    with pytest.raises(RuntimeError, match="cuda ready"):
++        _cuda_gpu_uuids(environ)
++
++
++def test_restarted_supervisor_starts_no_replacement_after_signal_during_gpu_check(monkeypatch):
++    """Start no replacement once a signal arrived while the GPU check ran.
++
++    The handler only records the signal, and the loop acts on it at its next step, which stops the
++    node. The check may take seconds, so the replacement must not start in between.
++    """
++    monkeypatch.setenv(SHARED_SECRET_ENV, secrets.token_hex(32))
++    supervisor = supervisor_module.NodeSupervisor(
++        NODE, NODES, GPUS, [], {"CUDA_VISIBLE_DEVICES": "0,1"}
++    )
++
++    def compute_processes(gpu):
++        supervisor.on_signal(signal.SIGTERM)
++        return []
++
++    monkeypatch.setattr(supervisor_module, "_gpu_compute_processes", compute_processes)
++    started = []
++    monkeypatch.setattr(supervisor, "_start", lambda rank, replacement: started.append(rank))
++    supervisor._replace_when_due(3, _record(active_mask=0b0111), 0.0)
++    assert started == []
++    assert supervisor._failed_replacements == {}
++    assert supervisor._step(1.0) == 128 + signal.SIGTERM
++
++
+ def test_rank_runs_only_with_parent_death_signal(tmp_path):
+     """Run no rank's command without the parent-death signal that ends it with its supervisor."""
+     marker = tmp_path / "ran"

@@ -1,0 +1,92 @@
+[
+ {
+  "id": "PRRT_kwDOKH5No86_BjxG",
+  "sev": "P1",
+  "path": "cpp/tensorrt_llm/kernels/moe/communication/moeAlltoAllKernels.cu",
+  "line": 749,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270464",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s2r1-2 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P1` \u00b7 **Class:** `latent_bug` \u00b7 **Confidence:** `speculative`\n\n### mark_round_incomplete is run by lane 0 only, with no __syncwarp, before other lanes write counters and stats to peers\n\nSpeculative \u2014 needs a traced edge or stronger evidence before treating as a bug.\n\nThe mark and its fence.sc.sys run only on lane_id == 0 in divergent code. The other lanes go straight on to store recv_counters and EPLB stats into peers and publish flags, without a warp sync. The fence only orders lane 0's own prior writes. The comment says the fence precedes any later write of this rank to rows that peers may read. If the other lanes' writes are meant to be covered, that ordering is not provided. Add __syncwarp() after the mark, or have all lanes participate.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bjwl",
+  "sev": "P1",
+  "path": "cpp/tensorrt_llm/runtime/moeLoadBalancer/hostAccessibleDeviceAllocator.cpp",
+  "line": 379,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270412",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-memory-1 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P1` \u00b7 **Class:** `latent_bug` \u00b7 **Confidence:** `latent`\n\n### memcpyToDeviceAddress can use a GdrMemDesc freed by unmapDeviceMemory\n\nLatent today \u2014 may not fire on the current path, but the defect is real. No impact on today's default path.\n\nmemcpyToDeviceAddress copies AllocationInfo (holding a raw memDesc pointer) out of getAllocationInfoFromDevPtr, drops the shared lock, then dereferences memDesc->gdrMh in copy_to_mapping. unmapDeviceMemory (reached from UnbackedSlotMemory::setBacked/free via HostMappingConfigurator::teardown) erases the entry under the unique lock and then deletes the descriptor and unmaps/unpins the GDR mapping. A CPU copy-worker thread copying into a backed spare slot while a remap or free of the same piece runs would write through a destroyed descriptor and an unmapped host mapping. Correctness depends on callers fully quiescing the CPU copy threads before setBacked/free; nothing in the allocator or UnbackedSlotMemory enforces this. Suggested direction: hold a shared_ptr to the descriptor or keep the shared lock across the copy, or assert/require waitLastUpdateDone in the setBacked op path.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_BjxD",
+  "sev": "P1",
+  "path": "cpp/tensorrt_llm/runtime/moeLoadBalancer/moeLoadBalancer.cpp",
+  "line": 524,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270457",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s4r1-3 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P1` \u00b7 **Class:** `latent_bug` \u00b7 **Confidence:** `speculative`\n\n### abandonIterations returns early when layerUpdatesPerIter==0 but the worker may still be stuck in waitCpuStage\n\nSpeculative \u2014 needs a traced edge or stronger evidence before treating as a bug.\n\nWith mLayerUpdatesPerIter == 0 the function returns without synchronizing, setting mAbandoning, or resetting signals, and checkUpdatesEnded also bypasses the 'updates ended' check. The worker still loops over layers calling waitCpuStage (workerThread runs regardless of update count), so an iteration whose GPU kernels never ran (peer failure) leaves the worker blocked on the signal.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bjw1",
+  "sev": "P1",
+  "path": "cpp/tensorrt_llm/runtime/moeLoadBalancer/unbackedSlotMemory.cpp",
+  "line": 402,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270437",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s6r1-4 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P1` \u00b7 **Class:** `latent_bug` \u00b7 **Confidence:** `speculative`\n\n### free() calls cudaDeviceSynchronize, which can invalidate an active stream capture when run from a deleter\n\nSpeculative \u2014 needs a traced edge or stronger evidence before treating as a bug.\n\nA tensor deleter may run at any time (GC), including while another thread is capturing a CUDA graph. In global/thread-local capture modes, cudaDeviceSynchronize during capture is an illegal call that returns cudaErrorStreamCaptureUnsupported, and it can invalidate the capture of the same thread or process. The comment assumes the call merely fails and the range leaks. Only the same-thread case is guarded by the doc 'must not be freed during CUDA graph capture'. Direction: use cudaThreadExchangeStreamCaptureMode(relaxed) around the sync, or defer frees to a queue drained outside of capture.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bjw9",
+  "sev": "P1",
+  "path": "cpp/tensorrt_llm/runtime/moeLoadBalancer/unbackedSlotMemory.cpp",
+  "line": 522,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270449",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s6r1-3 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P1` \u00b7 **Class:** `latent_bug` \u00b7 **Confidence:** `plausible_hardening`\n\n### Rollback re-maps backed pieces with fresh undefined memory, so 'every slot keeps its state' loses data\n\nPlausible hardening, not a proven bug.\n\nWhen setBacked(false) fails halfway, rollback flips already unbacked pieces back to backed via remap(). That allocates new memory (cuMemCreate, contents undefined), not the previous content, which was freed when the piece was unbacked. The header says 'On failure every slot keeps its state', but the data of slots that were backed (e.g. expert weights) is silently lost. The same rollback may fail under memory pressure, because the original memory was just returned, and then it only logs.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bjwq",
+  "sev": "P1",
+  "path": "cpp/tensorrt_llm/runtime/moeLoadBalancer/unbackedSlotMemory.cpp",
+  "line": 547,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270421",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s6r1-1 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P1` \u00b7 **Class:** `latent_bug` \u00b7 **Confidence:** `latent`\n\n### remap() leaves the piece unmapped if chunk.release() throws; setBacked rollback does not restore it\n\nLatent today \u2014 may not fire on the current path, but the defect is real. No impact on today's default path.\n\nremap() calls piece.chunk.release() outside the try block. CUDAVirtualMemoryChunk::release() runs every teardown and rethrows the last error, then leaves mHandle=0 and mState=INVALID_STATE (status ERRORED). The cuMemUnmap may already have succeeded, or the GDR unmap/unpin may have run, so the address range holds no mapping. The exception propagates to setBacked(), whose rollback only re-remaps pieces that were remapped earlier (indices < remapped), not the failing piece. Consequence: the piece is left unmapped inside a range that is promised to stay fully mapped for CUDA graphs. Later kernel access faults. The piece's chunk is ERRORED, so releaseChunks() skips it (status != MATERIALIZED), and a later remap() on it would throw from the status check. Direction: treat a failing release like a failing map, i.e. re-map the old state, or mark the allocation poisoned.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bjww",
+  "sev": "P1",
+  "path": "cpp/tensorrt_llm/runtime/moeLoadBalancer/unbackedSlotMemory.cpp",
+  "line": 554,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270430",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s6r1-2 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P1` \u00b7 **Class:** `latent_bug` \u00b7 **Confidence:** `latent`\n\n### Restore mapChunk in remap() catch can itself throw, leaving the range unmapped and masking the original error\n\nLatent today \u2014 may not fire on the current path, but the defect is real. No impact on today's default path.\n\nIn the catch block, piece.chunk = mapChunk(..., piece.backed, ...) is unguarded. If the restore also fails (e.g. OOM again for a backed restore, or cuMemSetAccess failing), the new exception replaces the original, escapes the catch, and piece.chunk stays RELEASED with nothing mapped. The setBacked rollback loop then never sees the piece, because it only covers earlier pieces and its inner try/catch does not apply to the failing piece. Direction: catch, log, and mark the allocation as broken, or pre-reserve resources before releasing.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bjwe",
+  "sev": "P1",
+  "path": "tensorrt_llm/_torch/moe/fused_moe/communication/execution_state.py",
+  "line": 148,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270407",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-distributed-1 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P1` \u00b7 **Class:** `latent_bug` \u00b7 **Confidence:** `latent`\n\n### check_incomplete_rounds (and request_abort/rearm/install_mask) have no production caller\n\nLatent today \u2014 may not fire on the current path, but the defect is real. No impact on today's default path.\n\nThe correctness argument of the new protocol relies on check_incomplete_rounds() being enqueued after every forward on the stream of the last combine, so a rank whose rows were overwritten by an aborting peer marks the abort state cancelled. Within tensorrt_llm/ the only reference to check_incomplete_rounds is its own definition and docstring; request_abort, rearm and install_mask likewise have no callers outside tests. Only prepare_model (rank_failure_model_load.py) constructs the state and binds layers.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bjw6",
+  "sev": "P1",
+  "path": "tensorrt_llm/_torch/moe/fused_moe/eplb_expert_restore.py",
+  "line": 284,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270443",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-lifecycle-1 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P1` \u00b7 **Class:** `latent_bug` \u00b7 **Confidence:** `latent`\n\n### Restore assumes pipeline_parallel_size=1 but the fault-tolerance launch validator never checks it\n\nLatent today \u2014 may not fire on the current path, but the defect is real. No impact on today's default path.\n\n_rank_nodes states 'EP rank r is global rank r because fault tolerance requires pipeline_parallel_size=1', but _validate_wide_ep_fault_tolerance_launch (llm_args.py) rejects only missing attention DP, tp==1, moe_tp>1, ep==1, expert DWDP and modeling_v2=require. A launch with enable_wide_ep_fault_tolerance=True and pipeline_parallel_size>1 passes validation and prepare_model, then feeds wrong rank to node mapping to the restore planner. Add a pipeline_parallel_size (and context_parallel_size) check to the launch validator, or compute the node of each EP rank from the mapping.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ }
+]

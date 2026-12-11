@@ -1,0 +1,66 @@
+diff --git a/tests/unittest/executor/test_base_worker.py b/tests/unittest/executor/test_base_worker.py
+index 7f003e6..5e558fa 100644
+--- a/tests/unittest/executor/test_base_worker.py
++++ b/tests/unittest/executor/test_base_worker.py
+@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
+ from copy import deepcopy
+ from pathlib import Path
+ from queue import Queue
+-from threading import Event, Lock
++from threading import Event, Lock, Thread
+ from types import MethodType, ModuleType, SimpleNamespace
+ from unittest.mock import MagicMock, Mock, patch
+ 
+@@ -1129,6 +1129,52 @@ def test_worker_gives_engine_its_outstanding_requests(monkeypatch,
+         assert outstanding() == {100: 7}
+ 
+ 
++@pytest.mark.cpu_only
++@pytest.mark.parametrize("enqueued", [True, False])
++def test_outstanding_requests_wait_for_an_enqueue_in_progress(
++        monkeypatch, enqueued):
++    """Check that the outstanding requests include an enqueue in progress.
++
++    The executor may take a request, and the request's rank may fail, before
++    the submit stores the request id. The rank failure recovery then reads the
++    outstanding requests on the executor thread and must find the request, so
++    that it ends the request with a rank failure error. A failed enqueue
++    stores no request id and does not keep the recovery waiting.
++    """
++    worker, _ = _ipc_worker(monkeypatch)
++    recovery = Mock()
++    _set_up_engine(monkeypatch, worker, recovery)
++    outstanding, = recovery.set_outstanding_requests.call_args.args
++    reading = Event()
++    read = []
++
++    def read_outstanding_requests():
++        reading.set()
++        read.append(outstanding())
++
++    executor_thread = Thread(target=read_outstanding_requests, daemon=True)
++
++    def enqueue(request):
++        # The executor takes the request at once. The recovery reads the
++        # outstanding requests before the enqueue returns the request id.
++        executor_thread.start()
++        reading.wait()
++        executor_thread.join(timeout=0.1)
++        if not enqueued:
++            raise RequestError("enqueue failed")
++        return 100
++
++    worker._enqueue_request.side_effect = enqueue
++    if enqueued:
++        _submit(worker, 7)
++    else:
++        with pytest.raises(RequestError, match="enqueue failed"):
++            _submit(worker, 7)
++    executor_thread.join(timeout=5)
++    assert not executor_thread.is_alive()
++    assert read == [{100: 7} if enqueued else {}]
++
++
+ @pytest.mark.cpu_only
+ @pytest.mark.parametrize("route",
+                          ["error_queue", "postprocessing", "in_process"])

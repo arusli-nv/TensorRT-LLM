@@ -1,0 +1,4 @@
+job,commit,case,kind,i,req_idx,victim_ranks,kill_unix,failover_gen,kill_to_detect_s,kill_to_begin_s,kill_to_commit_s,kill_to_first_token_s,first_gap_end_s,stale_burst,post_resume_stall_s,rejoin_gen,rejoin_txn_s,commit_to_rejoin_s,rejoin_client_gap_s,healthy_tok_s,degraded_tok_s,degraded_pct,failed_requests,total_requests,old_kill_to_commit_s,old_kill_to_first_token_s,notes
+scale8,79dc3673bb,r1_none,crash,0,0,5,1796385646.288,1,0.001,0.001,2.07,2.382,,0,0.399,2,0.451,316.668,0.609,21754.8,18703.5,86.0,0,11776,2.789,2.382,
+scale8,79dc3673bb,r1_none,crash,1,1,6,1796386275.939,3,-0.001,-0.001,2.178,2.635,,0,0.637,4,0.361,312.451,1.497,22113.4,17333.9,78.4,0,11776,2.456,2.635,
+scale8,79dc3673bb,r1_none,crash,2,2,7,1796386928.82,5,0.001,0.001,2.233,2.565,,0,0.485,6,0.37,367.473,0.567,21877.5,17338.1,79.3,0,11776,2.996,2.565,

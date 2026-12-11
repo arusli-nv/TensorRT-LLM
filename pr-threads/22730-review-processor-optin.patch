@@ -1,0 +1,153 @@
+diff --git a/tensorrt_llm/_torch/pyexecutor/engine/runners/decoder/runner.py b/tensorrt_llm/_torch/pyexecutor/engine/runners/decoder/runner.py
+--- a/tensorrt_llm/_torch/pyexecutor/engine/runners/decoder/runner.py
++++ b/tensorrt_llm/_torch/pyexecutor/engine/runners/decoder/runner.py
+@@ -80,6 +80,7 @@
+     PrefillCudaGraphBackend,
+     SeqLenAwareSparseAttentionConfig,
+ )
++from tensorrt_llm.llmapi.thinking_budget import RequestStatefulLogitsProcessor
+ from tensorrt_llm.logger import logger
+ from tensorrt_llm.mapping import Mapping
+ 
+@@ -1277,9 +1278,8 @@
+                         # A context step's token_ids hold every token the request kept, so a
+                         # processor that keeps per-request state across steps rebuilds it there.
+                         for lp in logits_processors:
+-                            reset_request = getattr(lp, "reset_request", None)
+-                            if reset_request is not None:
+-                                reset_request(request.py_request_id)
++                            if isinstance(lp, RequestStatefulLogitsProcessor):
++                                lp.reset_request(request.py_request_id)
+                     self._apply_logits_processors(
+                         request,
+                         logits_processors,
+diff --git a/tensorrt_llm/llmapi/thinking_budget.py b/tensorrt_llm/llmapi/thinking_budget.py
+--- a/tensorrt_llm/llmapi/thinking_budget.py
++++ b/tensorrt_llm/llmapi/thinking_budget.py
+@@ -1,6 +1,7 @@
+ # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ # SPDX-License-Identifier: Apache-2.0
+ 
++from abc import abstractmethod
+ from typing import Any, List, Optional
+ 
+ import torch
+@@ -12,7 +13,25 @@
+ )
+ 
+ 
+-class ThinkingBudgetLogitsProcessor(LogitsProcessor):
++class RequestStatefulLogitsProcessor(LogitsProcessor):
++    """A logits processor that keeps per-request state across steps.
++
++    The PyTorch backend calls ``reset_request`` before each context step of a request. That
++    step's ``token_ids`` hold every token the request kept, so the processor derives its state
++    from them again. Recorded state can outlive the tokens it describes: a context chunk before
++    the last one keeps no sampled token, and a step that a peer rank's failure cuts short is
++    discarded before the request is recomputed.
++
++    The backend calls ``reset_request`` only on instances of this class, so a processor that
++    has an unrelated method of that name is left alone.
++    """
++
++    @abstractmethod
++    def reset_request(self, req_id: int) -> None:
++        """Drop the state recorded for request ``req_id``."""
++
++
++class ThinkingBudgetLogitsProcessor(RequestStatefulLogitsProcessor):
+     """Force the reasoning end token sequence once a thinking budget is spent."""
+ 
+     def __init__(
+@@ -135,7 +154,7 @@
+         target[..., token_id] = 0
+ 
+ 
+-class _ChainedLogitsProcessor(LogitsProcessor):
++class _ChainedLogitsProcessor(RequestStatefulLogitsProcessor):
+     def __init__(self, processors: List[Any]) -> None:
+         self.processors = processors
+ 
+@@ -152,9 +171,8 @@
+ 
+     def reset_request(self, req_id: int) -> None:
+         for processor in self.processors:
+-            reset_request = getattr(processor, "reset_request", None)
+-            if reset_request is not None:
+-                reset_request(req_id)
++            if isinstance(processor, RequestStatefulLogitsProcessor):
++                processor.reset_request(req_id)
+ 
+ 
+ def add_thinking_budget_logits_processor(
+diff --git a/tests/unittest/llmapi/test_sampling_params.py b/tests/unittest/llmapi/test_sampling_params.py
+--- a/tests/unittest/llmapi/test_sampling_params.py
++++ b/tests/unittest/llmapi/test_sampling_params.py
+@@ -33,7 +33,12 @@
+     _ChainedLogitsProcessor,
+     add_thinking_budget_logits_processor,
+ )
+-from tensorrt_llm.sampling_params import MAX_TOP_LOGPROBS, SamplingParams, check_logprobs_limit
++from tensorrt_llm.sampling_params import (
++    MAX_TOP_LOGPROBS,
++    LogitsProcessor,
++    SamplingParams,
++    check_logprobs_limit,
++)
+ from tensorrt_llm.serve.openai_protocol import (
+     ChatCompletionRequest,
+     CompletionRequest,
+@@ -591,6 +596,53 @@
+     assert _token_forced_by_runner(runner, request, context=False) == expected
+ 
+ 
++@pytest.mark.parametrize("base", [object, LogitsProcessor], ids=["plain_callable", "subclass"])
++@pytest.mark.parametrize("chained", [False, True], ids=["alone", "chained"])
++def test_runner_does_not_call_unrelated_reset_request_on_user_processor(chained, base):
++    """A user processor's own ``reset_request`` method is not the backend's hook.
++
++    Per-request processors are any callable with the documented signature, so one may have a
++    ``reset_request(self)`` method that means something else. The runner calls ``reset_request(req_id)``
++    only on ``RequestStatefulLogitsProcessor`` instances; a name lookup would call this one
++    with a request id before its first context step and raise ``TypeError``.
++    """
++
++    class UserProcessor(base):
++        def __init__(self):
++            self.calls = 0
++            self.resets = 0
++
++        def reset_request(self):
++            self.resets += 1
++
++        def __call__(self, req_id, logits, token_ids, stream_ptr, client_id):
++            self.calls += 1
++
++    user = UserProcessor()
++    thinking = ThinkingBudgetLogitsProcessor(
++        thinking_token_budget=2,
++        reasoning_start_token_ids=[1],
++        reasoning_end_token_ids=[2],
++    )
++    request = LlmRequest(
++        request_id=7,
++        max_new_tokens=8,
++        input_tokens=[1, 5, 6],
++        sampling_config=SamplingConfig(1),
++        is_streaming=False,
++    )
++    request.py_logits_post_processors = [
++        _ChainedLogitsProcessor([user, thinking]) if chained else user
++    ]
++
++    forced = _token_forced_by_runner(_decoder_runner(), request, context=True)
++
++    assert user.resets == 0
++    assert user.calls == 1
++    # The chain still resets and runs the thinking-budget processor beside the user's.
++    assert forced == (2 if chained else None)
++
++
+ def test_add_thinking_budget_logits_processor_uses_reasoning_parser_tokens():
+     class FakeTokenizer:
+         def encode(self, text, add_special_tokens=False):

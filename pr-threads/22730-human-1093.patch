@@ -1,0 +1,78 @@
+diff --git a/tensorrt_llm/_torch/pyexecutor/sampler/token_ban.py b/tensorrt_llm/_torch/pyexecutor/sampler/token_ban.py
+--- a/tensorrt_llm/_torch/pyexecutor/sampler/token_ban.py
++++ b/tensorrt_llm/_torch/pyexecutor/sampler/token_ban.py
+@@ -272,10 +272,12 @@
+                 continue
+ 
+             pending = pending_steps[index] if pending_steps is not None else 0
++            # The C++ orig_prompt_len keeps the user's prompt length across a
++            # recompute; py_orig_prompt_len grows to include the replayed output.
+             for beam_idx in range(num_beams[index]):
+                 for step in range(num_steps[index]):
+                     if (
+-                        r.get_num_tokens(beam_idx) - r.py_orig_prompt_len
++                        r.get_num_tokens(beam_idx) - r.orig_prompt_len
+                     ) + pending + step < r.py_min_length:
+                         row = request_offset + num_steps[index] * beam_idx + step
+                         for token_id in banned_ids:
+diff --git a/tests/unittest/_torch/sampler/test_token_ban.py b/tests/unittest/_torch/sampler/test_token_ban.py
+--- a/tests/unittest/_torch/sampler/test_token_ban.py
++++ b/tests/unittest/_torch/sampler/test_token_ban.py
+@@ -22,11 +22,13 @@
+ import pytest
+ import torch
+ 
+-from tensorrt_llm._torch.pyexecutor.llm_request import LlmRequest
++from tensorrt_llm._torch.pyexecutor.llm_request import LlmRequest, SamplingConfig
++from tensorrt_llm._torch.pyexecutor.py_executor import _UNBOUNDED_PAUSE_MAX_INPUT_LEN
+ from tensorrt_llm._torch.pyexecutor.sampler.token_ban import (
+     OverlappedTokenBanHandler,
+     SynchronousTokenBanHandler,
+ )
++from tensorrt_llm.sampling_params import SamplingParams
+ 
+ 
+ @pytest.mark.skipif(not torch.cuda.is_available(), reason="requires CUDA")
+@@ -446,7 +448,7 @@
+         def __init__(self, num_tokens, *, min_length=None, prompt_len=0, end_id=5, stop_words=None):
+             self._num_tokens = num_tokens  # total tokens (prompt + generated)
+             self.py_min_length = min_length
+-            self.py_orig_prompt_len = prompt_len
++            self.orig_prompt_len = prompt_len
+             self.py_original_end_id = end_id
+             self.py_end_id = end_id
+             self.py_stop_words_list = stop_words
+@@ -499,6 +501,33 @@
+         logits = self._run([req])
+         assert self._banned_cols(logits[0]) == {self.END_ID}
+ 
++    @pytest.mark.parametrize(
++        "generated_before, generated_after, eos_banned",
++        [(3, 0, False), (2, 0, True), (2, 1, False)],
++        ids=["met_before_recompute", "short_after_recompute", "met_after_recompute"],
++    )
++    def test_recompute_counts_from_original_prompt(
++        self, generated_before, generated_after, eos_banned
++    ):
++        # A recompute moves the generated tokens into the prompt it replays.
++        # min_length 3 still counts them from the 4-token prompt of the request.
++        request = LlmRequest(
++            request_id=1,
++            max_new_tokens=8,
++            input_tokens=[1, 2, 3, 4],
++            sampling_config=SamplingConfig(SamplingParams(min_tokens=3)._get_sampling_config()),
++            is_streaming=False,
++            end_id=self.END_ID,
++        )
++        for _ in range(generated_before):
++            request.add_new_token(7, 0)
++        request.reset_for_recompute(_UNBOUNDED_PAUSE_MAX_INPUT_LEN)
++        assert request.py_orig_prompt_len == 4 + generated_before
++        for _ in range(generated_after):
++            request.add_new_token(7, 0)
++        logits = self._run([request])
++        assert self._banned_cols(logits[0]) == ({self.END_ID} if eos_banned else set())
++
+     def test_no_min_length_untouched(self):
+         active = self.MockLlmRequest(num_tokens=1, min_length=5)
+         disabled = self.MockLlmRequest(num_tokens=1, min_length=None)

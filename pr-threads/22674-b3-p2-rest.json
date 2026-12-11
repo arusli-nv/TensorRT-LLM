@@ -1,0 +1,262 @@
+[
+ {
+  "id": "PRRT_kwDOKH5No86_BjyL",
+  "sev": "P2",
+  "path": "cpp/include/tensorrt_llm/runtime/virtualMemory.h",
+  "line": 276,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270564",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s1r1-2 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `hardening` \u00b7 **Confidence:** `speculative`\n\n### Rollback cuMemUnmap failure is only logged, which can leave a stale mapping\n\nSpeculative \u2014 needs a traced edge or stronger evidence before treating as a bug.\n\nIf cuMemUnmap fails during rollback, the VA range stays mapped to the handle. materialize() then fails and _release releases the creator handle (cuMemRelease only drops the refcount while the mapping persists), so the VA/physical memory leaks and a later re-materialize of the same address range would fail at cuMemMap. Only a warning is emitted. Also, the catch(...) swallows nothing, but cuMemUnmap is called even when the failure was not CUDA related, which is harmless.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bjyb",
+  "sev": "P2",
+  "path": "cpp/tensorrt_llm/kernels/moe/communication/moeAlltoAllKernels.cu",
+  "line": 299,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270584",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s2r1-8 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `hardening` \u00b7 **Confidence:** `speculative`\n\n### record_cancelled asm volatile lacks a memory clobber and release ordering\n\nSpeculative \u2014 needs a traced edge or stronger evidence before treating as a bug.\n\nThe store to abort->status has no memory clobber and no ordering against the preceding combine or dispatch work, unlike its siblings publish_waited_flag. The compiler may reorder it relative to other memory operations. The check kernel stores it after a relaxed load only.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bjyf",
+  "sev": "P2",
+  "path": "cpp/tensorrt_llm/kernels/moe/communication/moeAlltoAllKernels.cu",
+  "line": 394,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270593",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s2r1-10 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `hardening` \u00b7 **Confidence:** `speculative`\n\n### With HONOR_ABORT the first wait phase ignores timeout_cycles and a timeout shorter than kAbortPollCycles is not honored\n\nSpeculative \u2014 needs a traced edge or stronger evidence before treating as a bug.\n\nThe first loop is bounded by kAbortPollCycles (100k) and does no timeout check. The second loop checks the timeout only after at least one more read. A timeout_cycles below 100k is stretched to at least about 100k cycles. The behaviour differs between rank-mask and non-rank-mask kernels.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bjxa",
+  "sev": "P2",
+  "path": "cpp/tensorrt_llm/kernels/moe/communication/moeAlltoAllKernels.cu",
+  "line": 838,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270495",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s2r1-4 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `latent_bug` \u00b7 **Confidence:** `speculative`\n\n### Dispatch abort path returns per lane, so lanes may disagree and counters of confirmed peers stay nonzero\n\nSpeculative \u2014 needs a traced edge or stronger evidence before treating as a bug.\n\nOnly the lane whose wait failed zeroes its stride of round_recv_counters and marks. A lane whose peers were all confirmed finishes normally and keeps its counters. The comment says later kernels go by the counts. A round where a peer was seen complete by one lane but the combine is flagged incomplete is handled only through the sticky word. Confirm that the sanitize and prepare paths are correct when the abort ends the kernel for some lanes only. There is also no warp sync between lanes that returned and lanes that did not, and no PDL trigger on the abort return.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_BjyO",
+  "sev": "P2",
+  "path": "cpp/tensorrt_llm/kernels/moe/communication/moeAlltoAllKernels.cu",
+  "line": 850,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270569",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s2r1-3 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `hardening` \u00b7 **Confidence:** `plausible_hardening`\n\n### Every failing dispatch lane runs the full mark_round_incomplete loop (up to 32x redundant remote CAS and fence.sc.sys)\n\nPlausible hardening, not a proven bug.\n\nEach lane that gets an abort calls mark_round_incomplete, which walks all ep_size ranks and issues an atomicCAS_system over NVLink to each, then fence.sc.sys. With 32 lanes and EP up to 256 that is up to 32*ep_size remote atomics in the abort path. The CAS is idempotent, so one lane would be enough. Elect one lane after __syncwarp, or use __any_sync, to do the marking.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bjyj",
+  "sev": "P2",
+  "path": "cpp/tensorrt_llm/kernels/moe/communication/moeAlltoAllKernels.cu",
+  "line": 882,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270599",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s2r1-11 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `hardening` \u00b7 **Confidence:** `plausible_hardening`\n\n### Removed host-side check that the local rank is active; the kernel now silently forces the bit on\n\nPlausible hardening, not a proven bug.\n\nThe launch check that active_rank_mask marks ep_rank was removed. The mask is now a device pointer, so the host cannot read it, and load_rank_mask_words ORs the local bit in. A caller whose mask wrongly excludes the local rank now gets silent behaviour instead of an error. Also, the new validation only requires active_rank_mask != nullptr when enable_rank_mask, and an abort state with incomplete_round_offset set but enable_rank_mask false is rejected only when abort is non-null. A workspace layout with the offset set but no abort leaves the word live.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bjyn",
+  "sev": "P2",
+  "path": "cpp/tensorrt_llm/kernels/moe/communication/moeAlltoAllKernels.cu",
+  "line": 1435,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270606",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s2r1-12 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `hardening` \u00b7 **Confidence:** `speculative`\n\n### Combine abort: only_rank is set only in warp 0 and the word is CAS-ed on the flag_val re-read after the wait\n\nSpeculative \u2014 needs a traced edge or stronger evidence before treating as a bug.\n\nonly_rank and the reduced rank_mask are set inside the first-warp branch, so other warps keep only_rank = -1 and the full-mask value. It is correct only because vectorized_combine's routing runs on threadIdx.x < TOP_K. Any later change that uses only_rank outside warp 0 will break. The abort marker is built from *ptrs.flag_val re-read after the wait, rather than from expected_value, so a flag advance in between would change it.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_BjyT",
+  "sev": "P2",
+  "path": "cpp/tensorrt_llm/kernels/moe/communication/moeAlltoAllKernels.cu",
+  "line": 1587,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270576",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s2r1-7 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `hardening` \u00b7 **Confidence:** `plausible_hardening`\n\n### moe_a2a_check_incomplete_round_launch has no launch error check and runs as a non-PDL kernel on every forward\n\nPlausible hardening, not a proven bug.\n\nThe raw <<<1,1>>> launch skips the cudaGetLastError check that launchWithPdlWhenEnabled applies. The kernel also breaks the PDL chain, because the following kernels wait for full completion. It adds fence.sc.sys on each forward.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_BjxV",
+  "sev": "P2",
+  "path": "cpp/tensorrt_llm/kernels/moe/communication/moeAlltoAllKernels.cu",
+  "line": 1600,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270487",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s2r1-5 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `latent_bug` \u00b7 **Confidence:** `plausible_hardening`\n\n### Incomplete-round word is read with plain loads in prepare/sanitize/combine while peers set it concurrently with CAS\n\nPlausible hardening, not a proven bug.\n\n*incomplete_round is dereferenced non-volatilely in prepareCombine, sanitizeExpertIds, and at combine start, while peers write it with atomicCAS_system during the kernel. Different blocks of one kernel can see different values (0 for some, nonzero for others). The result is a partly sanitized or partly prepared round. A plain load may also be hoisted or cached. Use ld.relaxed.sys or a volatile read and take one decision per kernel.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bjzx",
+  "sev": "P2",
+  "path": "cpp/tensorrt_llm/runtime/moeLoadBalancer/unbackedSlotMemory.h",
+  "line": 94,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270733",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s7r1-11 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `hardening` \u00b7 **Confidence:** `speculative`\n\n### Piece/Allocation comments say shared scratch gives faults-free stray reads but stray writes by different ranks/slots race silently\n\nSpeculative \u2014 needs a traced edge or stronger evidence before treating as a bug.\n\nUnbacked slots all alias one shared scratch chunk (also aliased across allocations), so stray writes from any slot or tensor corrupt each other without any fault; docs promote this as safe. Contents of newly backed slots are undefined and nothing zero-initializes them (bytesToBack comment only); consumers reading before a copy see garbage.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bjz0",
+  "sev": "P2",
+  "path": "cpp/tensorrt_llm/thop/moe/communication/moeAlltoAllOp.cpp",
+  "line": 119,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270738",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s8r1-3 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `hardening` \u00b7 **Confidence:** `plausible_hardening`\n\n### Incomplete-round presence inferred from metainfo offset != 0 and user-writable metainfo\n\nPlausible hardening, not a proven bug.\n\nhasIncompleteRoundWord relies on offset!=0 as flag. Metainfo is a CPU tensor from an older build/serialized layout (27 fields vs fewer previously) or crafted; layouts from before this PR have index 26 = 0 so they silently mean 'no word', which is OK, but a corrupted nonzero value is trusted for pointer arithmetic in dispatch/combine/sanitize/check without bounds checks against workspace.size(1).\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bjz6",
+  "sev": "P2",
+  "path": "tensorrt_llm/_torch/custom_ops/cpp_custom_ops.py",
+  "line": 998,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270745",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s13r1-1 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `hardening` \u00b7 **Confidence:** `plausible_hardening`\n\n### No fake registered for moe_unbacked_slot_tensor and moe_unbacked_slots_save_memory while sibling unbacked-slot ops get fakes\n\nPlausible hardening, not a proven bug.\n\nThe PR registers fakes for moe_unbacked_slots_set_backed and moe_unbacked_slots_bytes_to_back but not for the other two ops defined in moeUnbackedSlotOp.cpp (moe_unbacked_slot_tensor, moe_unbacked_slots_save_memory). If these are reached under FakeTensor/torch.compile/meta tracing (eplb_expert_restore.py:165-167), they will fail with a missing-fake error. Add fakes or document that these are eager-only.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bjz_",
+  "sev": "P2",
+  "path": "tensorrt_llm/_torch/custom_ops/cpp_custom_ops.py",
+  "line": 998,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270756",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s13r1-2 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `hardening` \u00b7 **Confidence:** `speculative`\n\n### Fake for moe_unbacked_slots_set_backed does not model mutation and returns constant 0\n\nSpeculative \u2014 needs a traced edge or stronger evidence before treating as a bug.\n\nThe real op is declared Tensor(a!)[] tensors and returns bytes changed; the fake returns 0 unconditionally without validation (e.g. len(tensors)==len(slots_per_tensor), sum match). Shape-checking tests under fake mode will not catch caller mistakes that the C++ op rejects with TORCH_CHECK. Same for bytes_to_back.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bj0E",
+  "sev": "P2",
+  "path": "tensorrt_llm/_torch/custom_ops/cute_dsl_custom_ops.py",
+  "line": 297,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270762",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s14r1-2 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `hardening` \u00b7 **Confidence:** `plausible_hardening`\n\n### tuner_expert_layout has no validation of tuner_num_local_experts or divisibility\n\nPlausible hardening, not a proven bug.\n\ntuner_expert_layout derives ep_size = num_experts // num_local_experts and ep_rank = offset // num_local_experts without checking 0 < tuner_num_local_experts <= num_local_experts or that num_experts is a multiple of num_local_experts. tuner_num_local_experts=0 yields num_local_experts=0 and later modulo/division by zero in helper methods; a value larger than num_local_experts yields a bogus layout and b[:n] silently keeps everything. It also assumes num_experts passed to the ops is the slot count (not the logical expert count); if it were logical, ep_size is wrong.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bjxp",
+  "sev": "P2",
+  "path": "tensorrt_llm/_torch/custom_ops/cute_dsl_custom_ops.py",
+  "line": 389,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270515",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s14r1-3 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `latent_bug` \u00b7 **Confidence:** `latent`\n\n### Helper mixes active and runtime num_local_experts; default of infer_num_tokens is the tuned layout\n\nLatent today \u2014 may not fire on the current path, but the defect is real. No impact on today's default path.\n\ngen_tuning_buckets/map_to_tuning_buckets use runtime_num_local_experts for infer_num_tokens, but get_max_num_permuted_tokens, infer_shape_num_tokens, infer_shape_max_num_permuted_tokens, inputs_pre_hook (infer_num_tokens(a.size(0))) and generate_num_tokens_per_expert use the tuned (active) layout. This is consistent only if input rows are the runtime rows when mapping and active rows when profiling. The base grouped-GEMM runner passes untrimmed a/tile tensors (only b, b_sf, alpha trimmed) while the finalize/gather runners trim rows and use an active-only helper (runtime==active). Two different conventions coexist in one class, and any future caller that builds a helper with tuner_num_local_experts and uses infer_shape_num_tokens as a constraint on untrimmed input would mis-infer tokens.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bjxk",
+  "sev": "P2",
+  "path": "tensorrt_llm/_torch/custom_ops/cute_dsl_custom_ops.py",
+  "line": 3486,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270507",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s14r1-1 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `latent_bug` \u00b7 **Confidence:** `plausible_hardening`\n\n### Count-native (expert_counts) with spare slots now raises ValueError; eligibility does not gate it\n\nPlausible hardening, not a proven bug.\n\nBoth the finalize runner and the gather act-fusion runner raise ValueError('Expert-count scheduling takes no spare slots') when use_expert_counts and tuner_num_local_experts is set. nvfp4.py create_weights binds tuner_num_local_experts into every op whenever uses_spare_slots, while can_use_deep_ep_direct_metadata does not check uses_spare_slots. A spare-slot EPLB layer that takes the DeepEP direct-metadata path will hit the error at runtime (during forward/warmup) instead of falling back at resolution time. Suggest gating can_use_deep_ep_direct_metadata / eligibility on spare slots, or supporting the combination.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bj0N",
+  "sev": "P2",
+  "path": "tensorrt_llm/_torch/custom_ops/cute_dsl_custom_ops.py",
+  "line": 3774,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270775",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s14r1-9 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `hardening` \u00b7 **Confidence:** `speculative`\n\n### weight_evict_first heuristic uses active layout while kernel runs over all local slots; kernel cache key uses runtime count\n\nSpeculative \u2014 needs a traced edge or stronger evidence before treating as a bug.\n\n_moe_weight_evict_first is now evaluated with active num_experts/num_local_experts. The ratio is the same as runtime, but the second condition 2*rows <= num_local_experts*tile_size uses the active slot count, so the L2 hint can differ from what a heuristic on the real slot count would pick; it is an intended match to the no-spare tuned layer but the kernel cache_key keeps self.num_local_experts (runtime) so two layers with different slot counts compile separate kernels for identical behavior. Also integer truncation in rows = tokens*top_k*local//experts is not guaranteed equal between layouts when num_local_experts differ.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bj0I",
+  "sev": "P2",
+  "path": "tensorrt_llm/_torch/custom_ops/cute_dsl_custom_ops.py",
+  "line": 3921,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270767",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s14r1-5 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `hardening` \u00b7 **Confidence:** `plausible_hardening`\n\n### tuner_inputs executes on every forward (not only when tuning), adding Python overhead on the hot path\n\nPlausible hardening, not a proven bug.\n\nrunner.tuner_inputs(inputs) is evaluated on each call of the finalize and both gather custom ops, constructing a helper object, doing layout math and slicing 6-9 tensors per call per layer, even after tuning completes. With spare slots this is per-MoE-layer per-step host overhead in decode, relevant when launch-bound (CUDA graphs avoid it, eager does not). Consider caching the helper in __init__ and skipping tuner_inputs when the autotuner is not tuning / cache is warm.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bj0R",
+  "sev": "P2",
+  "path": "tensorrt_llm/_torch/custom_ops/torch_custom_ops.py",
+  "line": 318,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270782",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s15r1-1 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `hardening` \u00b7 **Confidence:** `plausible_hardening`\n\n### tuner_num_local_experts slice is unvalidated and silently clamps\n\nPlausible hardening, not a proven bug.\n\nw[:tuner_num_local_experts] silently clamps when the value exceeds weights.size(0), is 0, or negative (negative drops trailing slots, 0 yields an empty tensor). A wrong tuner_layout_kwargs value (e.g. stale active_slot_count_per_rank, or a backend whose weights are not slot-first such as packed/interleaved or w4 layouts) would make the tuner profile and cache a wrong problem size with no error, and the cache key would then collide with a real layer of that smaller size.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bj0V",
+  "sev": "P2",
+  "path": "tensorrt_llm/_torch/moe/fused_moe/communication/communication_factory.py",
+  "line": 269,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270786",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s16r1-8 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `test_gap` \u00b7 **Confidence:** `speculative`\n\n### Rewrapping any NVLinkOneSided construction exception as ValueError loses type and is rank-divergent\n\nSpeculative \u2014 needs a traced edge or stronger evidence before treating as a bug.\n\nAny Exception (including transient CUDA/allocation errors) becomes ValueError claiming 'unavailable'. If failure is rank-local, only some ranks raise while others proceed, causing a collective hang; previously ranks would have all fallen back similarly, but now divergence is fatal for only some. Also the new raise path has no visible unit test in this slice.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bj0f",
+  "sev": "P2",
+  "path": "tensorrt_llm/_torch/moe/fused_moe/communication/nvlink_one_sided.py",
+  "line": 375,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270799",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s17r1-10 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `hardening` \u00b7 **Confidence:** `plausible_hardening`\n\n### rank_mask default False on get_aux_data_size and _make_workspace_layout can silently under-size the workspace\n\nPlausible hardening, not a proven bug.\n\nBoth helpers gained rank_mask=False as a default. Any caller that computes a size without passing it, for example external sizing code or tests, gets a layout without the incomplete-round word. Workspace keys include the metainfo tuple, so layouts do not collide, but a sizing helper that is silently wrong for fault-tolerant callers is easy to misuse.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bjxu",
+  "sev": "P2",
+  "path": "tensorrt_llm/_torch/moe/fused_moe/communication/nvlink_one_sided.py",
+  "line": 1165,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270522",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s17r1-3 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `latent_bug` \u00b7 **Confidence:** `speculative`\n\n### Dispatch and combine raise on unbound rank-mask layers only at runtime, after the active_rank_mask refusal; with the watchdog gone, kwargs form a silent breaking change\n\nSpeculative \u2014 needs a traced edge or stronger evidence before treating as a bug.\n\nCallers that used active_rank_mask=... or ep_group_health/alltoall_watchdog_* constructor kwargs now get a TypeError (constructor) or ValueError (dispatch). That is a hard backward-compat break for any out-of-tree caller. An unbound enable_wide_ep_fault_tolerance layer fails only on the first dispatch via _rank_mask_args, not at construction or model load. A warmup or dummy forward before prepare_model would hit this.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bj0Y",
+  "sev": "P2",
+  "path": "tensorrt_llm/_torch/moe/fused_moe/communication/nvlink_one_sided.py",
+  "line": 1218,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270790",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s17r1-6 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `hardening` \u00b7 **Confidence:** `speculative`\n\n### moe_a2a_sanitize_expert_ids is not given the rank-mask or abort state after dispatch\n\nSpeculative \u2014 needs a traced edge or stronger evidence before treating as a bug.\n\nAfter a non-sentinel dispatch the Python code calls moe_a2a_sanitize_expert_ids unconditionally. It takes no active_rank_mask or abort_state. The dispatch docstring says outputs are invalid after an abort and routes to masked ranks are dropped (-1), but sanitize runs on the received slots whose validity depends on kernel behavior not seen here.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bjxz",
+  "sev": "P2",
+  "path": "tensorrt_llm/_torch/moe/fused_moe/eplb_expert_restore.py",
+  "line": 472,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270529",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674@fb8018a8-s19r1-10 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `latent_bug` \u00b7 **Confidence:** `speculative`\n\n### _loaded_slots is computed from plan.placement_before, which can be stale relative to _invalid_slots\n\nSpeculative \u2014 needs a traced edge or stronger evidence before treating as a bug.\n\nThe loaded set is derived from the plan's `before` snapshot taken at plan time. If a restore is interrupted (slots marked invalid and partly written) and a new plan was computed before the interruption, plan.placement_before still names the experts in written slots. Those slots compare equal and are not reloaded though they hold partial data. The docs say current_placement masks invalid slots, but this holds only if the plan is recomputed after the interruption. restore_lost_experts does not re-validate that the plan was made after the interruption.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bjx4",
+  "sev": "P2",
+  "path": "tensorrt_llm/_torch/pyexecutor/rank_failure_model_load.py",
+  "line": 84,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270536",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674-s22r1-1 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `latent_bug` \u00b7 **Confidence:** `speculative`\n\n### EP group consistency check compares only (ep_size, ep_rank), not group membership\n\nSpeculative \u2014 needs a traced edge or stronger evidence before treating as a bug.\n\nmoe_comms treats two MoE layers as sharing one EP group if ep_size and ep_rank match. Layers on different groups with equal size and rank (for example a drafter with a different mapping or different moe_cluster layout) pass the check and share one MoeExecutionState and EPGroupHealth, so a mask for one group would be applied to another. Compare group membership (for example mapping.moe_ep_group) as well.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ },
+ {
+  "id": "PRRT_kwDOKH5No86_Bjx7",
+  "sev": "P2",
+  "path": "tensorrt_llm/llmapi/llm_args.py",
+  "line": 7762,
+  "outdated": false,
+  "url": "https://github.com/NVIDIA/TensorRT-LLM/pull/22674#discussion_r4781270540",
+  "body": "<!-- runtime-code-review-harness:live-22674 -->\n<!-- candidate:22674-s22r1-4 -->\n**[Runtime code-review harness / agent]** \u2014 automated finding from the TensorRT-LLM runtime review harness (not a human reviewer).\n\n**Priority:** `P2` \u00b7 **Class:** `latent_bug` \u00b7 **Confidence:** `speculative`\n\n### modeling_v2='auto' is rewritten to 'off' inside an after-validator; ordering and re-validation\n\nSpeculative \u2014 needs a traced edge or stronger evidence before treating as a bug.\n\nvalidate_wide_ep_fault_tolerance mutates self.modeling_v2 to 'off'. Other model validators that run earlier may already have read modeling_v2='auto' (resolution of targets), and under validate_assignment a re-run is idempotent but the user-visible field changes silently (only a warning). Also the config is mutated even if the flag is later toggled off.\n\n_Production config v2; Sonnet 5.5 reviewers, Opus 5.5 judge; reviewed commit `fb8018a8`. Static review; no runtime tests executed._",
+  "replies": 0
+ }
+]
