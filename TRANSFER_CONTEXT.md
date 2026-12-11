@@ -9,7 +9,7 @@
 Even if `/lustre/.../arusli` and `/home/arusli` are completely wiped, 100% of the work survives in three places:
 
 1. **GitHub (`NVIDIA/TensorRT-LLM` + fork `git@github.com:arusli-nv/TensorRT-LLM.git`):**
-   - **3 `main` PRs (all approved & L0 SUCCESS):** `#22535` (`0a7aede15e`), `#22506` (`e6a5d63f0d`), `#22507` (`7227d4c34e`).
+   - **3 `main` PRs (all approved & `MERGEABLE`):** `#22535` (`0a7aede15e`), `#22506` (`9a7f5e787f`), `#22507` (`7227d4c34e`).
    - **Standalone `main` Draft PR: [#23830](https://github.com/NVIDIA/TensorRT-LLM/pull/23830) (`fix/mla-order-barrier-race`, `89efc3bfe9`, on `origin/main` `5d2c44a1e8`; GPU-proven PrimTS FP8 MLA decode barrier-deadlock fix with refreshed vendor patch).
    - **8 Core MVP PRs (`feat/wide-ep-ft-mvp`, all 0 failed tests):**
      - A `#22600` (`102cac8c16`), B `#22674` (`85c2300fe9`), C `#22675` (`505d0c386a`), D `#22676` (`7d8cf8b1c7`), E `#22729` (`72deb6fa2d`), F `#22730` (`86799584bc`), G `#22731` (`6bf6075380`), H `#23193` (`e015d5f28e`, 4-node GB200 R1 E2E `9891533` PASS).

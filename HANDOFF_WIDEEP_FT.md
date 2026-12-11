@@ -91,7 +91,7 @@ All core PRs have **0 failed tests on CI** (verified Dec 10–11, 2026).
 | PR | Branch (`arusli-nv`) | Head SHA | CI State | Action Needed |
 |---|---|---|---|---|
 | [#22535](https://github.com/NVIDIA/TensorRT-LLM/pull/22535) | — | `0a7aede15e` | **SUCCESS** (L0 72614: 5,962 / 0) | Approved — write-access reviewer merges |
-| [#22506](https://github.com/NVIDIA/TensorRT-LLM/pull/22506) | `ft/combined-adp-disagg` | `e6a5d63f0d` | **SUCCESS** (L0 75505: 88 stages, 0 failed) | Approved, `CLEAN` — merge |
+| [#22506](https://github.com/NVIDIA/TensorRT-LLM/pull/22506) | `ft/combined-adp-disagg` | `9a7f5e787f` | **MERGEABLE** (rebased/merged `main` Dec 11, CI running) | Approved — merge once CI finishes |
 | [#22507](https://github.com/NVIDIA/TensorRT-LLM/pull/22507) | `ft/combined-runtime` | `7227d4c34e` | **SUCCESS** (L0 75560: 87 stages, 0 failed) | Approved — merge |
 | **MLA Race Fix** *(see §3.C)* | `fix/mla-order-barrier-race` | `89efc3bfe9` | Draft PR [#23830](https://github.com/NVIDIA/TensorRT-LLM/pull/23830) on `main` | Standalone PrimTS FP8 MLA decode deadlock fix (unrelated to FT; GPU-proven job `9546628`) |
 
